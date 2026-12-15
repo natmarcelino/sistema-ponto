@@ -1,0 +1,90 @@
+-- Sistema de Ponto - Poly Plast
+-- Estrutura do banco (PostgreSQL). Pode rodar de novo com segurança:
+-- "npm run db:setup" também atualiza bancos criados em versões anteriores.
+
+CREATE TABLE IF NOT EXISTS funcionarios (
+  id               SERIAL PRIMARY KEY,
+  nome             VARCHAR(120) NOT NULL,
+  email            VARCHAR(160) NOT NULL UNIQUE,
+  matricula        VARCHAR(30) UNIQUE,
+  cargo            VARCHAR(80),
+  senha_hash       TEXT NOT NULL,
+  perfil           VARCHAR(12) NOT NULL DEFAULT 'FUNCIONARIO'
+                   CHECK (perfil IN ('ADMIN', 'FUNCIONARIO')),
+  jornada_minutos  INTEGER NOT NULL DEFAULT 480
+                   CHECK (jornada_minutos BETWEEN 0 AND 720),
+  ativo            BOOLEAN NOT NULL DEFAULT TRUE,
+  criado_em        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Locais de trabalho (cerca virtual): um ponto no mapa + raio permitido
+CREATE TABLE IF NOT EXISTS locais (
+  id           SERIAL PRIMARY KEY,
+  nome         VARCHAR(100) NOT NULL,
+  latitude     DOUBLE PRECISION NOT NULL CHECK (latitude BETWEEN -90 AND 90),
+  longitude    DOUBLE PRECISION NOT NULL CHECK (longitude BETWEEN -180 AND 180),
+  raio_metros  INTEGER NOT NULL DEFAULT 200 CHECK (raio_metros BETWEEN 20 AND 5000),
+  ativo        BOOLEAN NOT NULL DEFAULT TRUE,
+  criado_em    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Cada linha é uma marcação. Marcações nunca são apagadas:
+-- correções entram como AJUSTE (com justificativa) e marcações erradas
+-- são "desconsideradas" (com motivo), mantendo o histórico completo.
+-- O id funciona como NSR (Número Sequencial de Registro).
+CREATE TABLE IF NOT EXISTS registros (
+  id                      SERIAL PRIMARY KEY,
+  funcionario_id          INTEGER NOT NULL REFERENCES funcionarios(id),
+  data_hora               TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  origem                  VARCHAR(10) NOT NULL DEFAULT 'APP'
+                          CHECK (origem IN ('APP', 'AJUSTE')),
+  justificativa           TEXT,
+  ajustado_por            INTEGER REFERENCES funcionarios(id),
+  desconsiderado          BOOLEAN NOT NULL DEFAULT FALSE,
+  motivo_desconsideracao  TEXT,
+  desconsiderado_por      INTEGER REFERENCES funcionarios(id),
+  desconsiderado_em       TIMESTAMPTZ,
+  ip                      VARCHAR(60),
+  criado_em               TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Localização da marcação (só é capturada no momento da batida)
+ALTER TABLE registros ADD COLUMN IF NOT EXISTS latitude         DOUBLE PRECISION;
+ALTER TABLE registros ADD COLUMN IF NOT EXISTS longitude        DOUBLE PRECISION;
+ALTER TABLE registros ADD COLUMN IF NOT EXISTS precisao_metros  INTEGER;
+ALTER TABLE registros ADD COLUMN IF NOT EXISTS local_id         INTEGER REFERENCES locais(id);
+ALTER TABLE registros ADD COLUMN IF NOT EXISTS distancia_metros INTEGER;
+ALTER TABLE registros ADD COLUMN IF NOT EXISTS dentro_local     BOOLEAN;
+
+CREATE INDEX IF NOT EXISTS idx_registros_funcionario_data
+  ON registros (funcionario_id, data_hora);
+
+-- Horário de trabalho da empresa por dia da semana (0 = domingo ... 6 = sábado)
+CREATE TABLE IF NOT EXISTS horarios (
+  dia_semana         SMALLINT PRIMARY KEY CHECK (dia_semana BETWEEN 0 AND 6),
+  trabalha           BOOLEAN NOT NULL DEFAULT TRUE,
+  entrada            TIME,
+  saida              TIME,
+  intervalo_minutos  INTEGER NOT NULL DEFAULT 0 CHECK (intervalo_minutos BETWEEN 0 AND 240)
+);
+
+-- Padrão: seg a sex 08:30-18:00 (1h de intervalo), sábado 08:00-14:00, domingo folga
+INSERT INTO horarios (dia_semana, trabalha, entrada, saida, intervalo_minutos) VALUES
+  (0, FALSE, NULL,    NULL,    0),
+  (1, TRUE,  '08:30', '18:00', 60),
+  (2, TRUE,  '08:30', '18:00', 60),
+  (3, TRUE,  '08:30', '18:00', 60),
+  (4, TRUE,  '08:30', '18:00', 60),
+  (5, TRUE,  '08:30', '18:00', 60),
+  (6, TRUE,  '08:00', '14:00', 0)
+ON CONFLICT (dia_semana) DO NOTHING;
+
+-- Folga semanal de cada funcionário, definida pelo administrador na escala
+CREATE TABLE IF NOT EXISTS folgas (
+  id              SERIAL PRIMARY KEY,
+  funcionario_id  INTEGER NOT NULL REFERENCES funcionarios(id),
+  data            DATE NOT NULL,
+  criado_por      INTEGER REFERENCES funcionarios(id),
+  criado_em       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (funcionario_id, data)
+);
