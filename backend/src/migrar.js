@@ -20,8 +20,8 @@ export async function migrar({ log = console.log } = {}) {
 
   const hash = await bcrypt.hash(ADMIN_SENHA, 10);
   await pool.query(
-    `INSERT INTO funcionarios (nome, email, senha_hash, perfil, cargo)
-     VALUES ($1, $2, $3, 'ADMIN', 'Administrador do sistema')`,
+    `INSERT INTO funcionarios (nome, email, senha_hash, perfil, cargo, bate_ponto)
+     VALUES ($1, $2, $3, 'ADMIN', 'Administrador do sistema', FALSE)`,
     [ADMIN_NOME, ADMIN_EMAIL.toLowerCase(), hash]
   );
   log(`✔ Administrador criado: ${ADMIN_EMAIL}`);

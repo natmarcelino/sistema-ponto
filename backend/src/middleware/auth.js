@@ -15,7 +15,7 @@ export const autenticar = h(async (req, res, next) => {
   }
 
   const { rows } = await query(
-    `SELECT f.id, f.nome, f.email, f.matricula, f.cargo, f.perfil, f.jornada_minutos, f.ativo,
+    `SELECT f.id, f.nome, f.email, f.matricula, f.cargo, f.perfil, f.jornada_minutos, f.ativo, f.bate_ponto,
             f.loja_id, l.nome AS loja_nome
        FROM funcionarios f
        LEFT JOIN locais l ON l.id = f.loja_id

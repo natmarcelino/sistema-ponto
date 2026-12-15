@@ -1,4 +1,4 @@
--- Sistema de Ponto - Poly Plast
+-- Pontely — sistema de ponto eletrônico
 -- Estrutura do banco (PostgreSQL). Pode rodar de novo com segurança:
 -- "npm run db:setup" também atualiza bancos criados em versões anteriores.
 
@@ -126,3 +126,16 @@ CREATE TABLE IF NOT EXISTS justificativas (
 CREATE INDEX IF NOT EXISTS idx_justificativas_func_periodo
   ON justificativas (funcionario_id, data_inicio, data_fim);
 CREATE INDEX IF NOT EXISTS idx_justificativas_status ON justificativas (status);
+
+-- ---------- Contas que não registram ponto (v4) ----------
+-- Ex.: o administrador geral do sistema. Não aparecem no painel, na escala nem levam falta.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                  WHERE table_name = 'funcionarios' AND column_name = 'bate_ponto') THEN
+    ALTER TABLE funcionarios ADD COLUMN bate_ponto BOOLEAN NOT NULL DEFAULT TRUE;
+    -- A conta criada na instalação é só de administração
+    UPDATE funcionarios SET bate_ponto = FALSE
+     WHERE perfil = 'ADMIN' AND cargo = 'Administrador do sistema';
+  END IF;
+END $$;

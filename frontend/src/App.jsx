@@ -23,6 +23,12 @@ function Protegida({ children, nivel }) {
   return children;
 }
 
+// Conta só de administração não bate ponto: começa no Painel
+function Inicio() {
+  const { usuario } = useAuth();
+  return usuario?.bate_ponto === false ? <Navigate to="/admin" replace /> : <BaterPonto />;
+}
+
 export default function App() {
   return (
     <AuthProvider>
@@ -35,7 +41,7 @@ export default function App() {
             </Protegida>
           }
         >
-          <Route path="/" element={<BaterPonto />} />
+          <Route path="/" element={<Inicio />} />
           <Route path="/espelho" element={<MeuEspelho />} />
           <Route path="/conta" element={<MinhaConta />} />
           <Route path="/atestados" element={<Atestados />} />

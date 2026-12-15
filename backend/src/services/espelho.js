@@ -196,6 +196,7 @@ export function espelhoParaCsv(espelho) {
   const dataBR = (iso) => iso.split('-').reverse().join('/');
 
   const linhas = [
+    ['Pontely — Espelho de ponto'],
     [`Funcionário: ${espelho.funcionario.nome}`],
     [`Matrícula: ${espelho.funcionario.matricula || '-'}`],
     [`Período: ${dataBR(espelho.periodo.inicio)} a ${dataBR(espelho.periodo.fim)}`],

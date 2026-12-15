@@ -55,6 +55,7 @@ export default function MinhaConta() {
         </dl>
       </div>
 
+      {usuario.bate_ponto !== false && (
       <div className="painel-card">
         <h2>Horário de trabalho</h2>
         <table className="tabela tabela-compacta">
@@ -73,6 +74,7 @@ export default function MinhaConta() {
         </table>
         <p className="ajuda">Além do domingo, você tem uma folga por semana, definida na escala pelo RH.</p>
       </div>
+      )}
 
       <form className="painel-card form" onSubmit={salvar}>
         <h2>Alterar senha</h2>

@@ -51,7 +51,7 @@ router.get('/resumo', apenasGestor, h(async (req, res) => {
   const { rows } = await query(
     `SELECT id, nome, matricula, cargo, criado_em
        FROM funcionarios
-      WHERE ativo = TRUE AND ($1::int IS NULL OR loja_id = $1)
+      WHERE ativo = TRUE AND bate_ponto = TRUE AND ($1::int IS NULL OR loja_id = $1)
       ORDER BY nome`,
     [lojaDoFiltro(req.usuario, req.query.loja_id)]
   );
@@ -82,7 +82,7 @@ router.get('/presenca', apenasGestor, h(async (req, res) => {
               ON r.funcionario_id = f.id
              AND r.desconsiderado = FALSE
              AND (r.data_hora AT TIME ZONE $1)::date = (NOW() AT TIME ZONE $1)::date
-      WHERE f.ativo = TRUE AND ($2::int IS NULL OR f.loja_id = $2)
+      WHERE f.ativo = TRUE AND f.bate_ponto = TRUE AND ($2::int IS NULL OR f.loja_id = $2)
       GROUP BY f.id
       ORDER BY f.nome`,
     [TZ, lojaDoFiltro(req.usuario, req.query.loja_id)]

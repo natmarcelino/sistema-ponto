@@ -11,7 +11,7 @@ router.use(autenticar, apenasGestor);
 const PERFIS = ['ADMIN', 'GERENTE', 'FUNCIONARIO'];
 
 const SELECT = `
-  SELECT f.id, f.nome, f.email, f.matricula, f.cargo, f.perfil, f.jornada_minutos, f.ativo, f.criado_em,
+  SELECT f.id, f.nome, f.email, f.matricula, f.cargo, f.perfil, f.jornada_minutos, f.ativo, f.bate_ponto, f.criado_em,
          f.loja_id, l.nome AS loja_nome
     FROM funcionarios f
     LEFT JOIN locais l ON l.id = f.loja_id`;
@@ -70,10 +70,13 @@ router.post('/', h(async (req, res) => {
 
   const hash = await bcrypt.hash(String(d.senha), 10);
   const { rows } = await query(
-    `INSERT INTO funcionarios (nome, email, matricula, cargo, senha_hash, perfil, loja_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
+    `INSERT INTO funcionarios (nome, email, matricula, cargo, senha_hash, perfil, loja_id, bate_ponto)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
      RETURNING id`,
-    [d.nome.trim(), d.email.trim().toLowerCase(), d.matricula?.trim() || null, d.cargo?.trim() || null, hash, perfil, lojaId]
+    [
+      d.nome.trim(), d.email.trim().toLowerCase(), d.matricula?.trim() || null, d.cargo?.trim() || null, hash, perfil, lojaId,
+      ehAdmin(req.usuario) ? d.bate_ponto !== false : true,
+    ]
   );
   res.status(201).json(await buscar(rows[0].id));
 }));
@@ -113,6 +116,7 @@ router.put('/:id', h(async (req, res) => {
     if (perfil === 'GERENTE' && !lojaId) throw new HttpError(400, 'Escolha a loja do gerente.');
     if (d.perfil !== undefined) add('perfil', d.perfil);
     if (d.loja_id !== undefined) add('loja_id', lojaId);
+    if (d.bate_ponto !== undefined) add('bate_ponto', Boolean(d.bate_ponto));
   }
 
   if (!sets.length) throw new HttpError(400, 'Nada para atualizar.');

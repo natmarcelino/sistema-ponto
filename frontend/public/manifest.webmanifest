@@ -1,7 +1,7 @@
 {
-  "name": "Ponto Poly Plast",
-  "short_name": "Ponto",
-  "description": "Registro de ponto dos funcionários",
+  "name": "Pontely",
+  "short_name": "Pontely",
+  "description": "Pontely — registro de ponto pelo celular",
   "lang": "pt-BR",
   "start_url": "/",
   "scope": "/",

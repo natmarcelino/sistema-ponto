@@ -80,7 +80,7 @@ router.get('/folgas', apenasGestor, h(async (req, res) => {
        FROM funcionarios f
        LEFT JOIN folgas fo
               ON fo.funcionario_id = f.id AND fo.data BETWEEN $1::date AND $2::date
-      WHERE f.ativo = TRUE AND ($3::int IS NULL OR f.loja_id = $3)
+      WHERE f.ativo = TRUE AND f.bate_ponto = TRUE AND ($3::int IS NULL OR f.loja_id = $3)
       ORDER BY f.nome`,
     [inicio, fim, lojaDoFiltro(req.usuario, req.query.loja_id)]
   );

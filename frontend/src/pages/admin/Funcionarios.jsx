@@ -15,6 +15,7 @@ const VAZIO = {
   loja_id: '',
   senha: '',
   ativo: true,
+  bate_ponto: true,
 };
 
 const TAG_PERFIL = {
@@ -66,6 +67,7 @@ export default function Funcionarios() {
       loja_id: f.loja_id ? String(f.loja_id) : '',
       senha: '',
       ativo: f.ativo,
+      bate_ponto: f.bate_ponto !== false,
     });
   }
 
@@ -79,7 +81,7 @@ export default function Funcionarios() {
       matricula: form.matricula,
       cargo: form.cargo,
       ativo: form.ativo,
-      ...(admin ? { perfil: form.perfil, loja_id: form.loja_id ? Number(form.loja_id) : null } : {}),
+      ...(admin ? { perfil: form.perfil, loja_id: form.loja_id ? Number(form.loja_id) : null, bate_ponto: form.bate_ponto } : {}),
       ...(form.senha ? { senha: form.senha } : {}),
     };
     try {
@@ -112,7 +114,7 @@ export default function Funcionarios() {
           <h1>Funcionários</h1>
           <p>
             {!admin && usuario.loja_nome ? `${usuario.loja_nome} · ` : ''}
-            {lista.filter((f) => f.ativo).length} ativos
+            {lista.filter((f) => f.ativo && f.bate_ponto !== false).length} funcionários ativos
           </p>
         </div>
         <button className="btn btn-primario" onClick={abrirNovo}>+ Novo funcionário</button>
@@ -154,7 +156,10 @@ export default function Funcionarios() {
                 <td data-label="Matrícula">{f.matricula || '—'}</td>
                 <td data-label="Cargo">{f.cargo || '—'}</td>
                 <td data-label="Loja">{f.loja_nome || <span className="texto-fraco">Todas</span>}</td>
-                <td data-label="Perfil">{TAG_PERFIL[f.perfil]}</td>
+                <td data-label="Perfil">
+                  {TAG_PERFIL[f.perfil]}
+                  {f.bate_ponto === false && <small className="sub">Não registra ponto</small>}
+                </td>
                 <td data-label="Situação">{f.ativo ? <span className="tag tag-verde">Ativo</span> : <span className="tag">Inativo</span>}</td>
                 <td className="acoes">
                   <Link className="btn btn-fantasma btn-pequeno" to={`/admin/espelho?funcionario=${f.id}`}>Espelho</Link>
@@ -205,6 +210,12 @@ export default function Funcionarios() {
               </div>
             ) : (
               <p className="ajuda">Será cadastrado como funcionário da loja <strong>{usuario.loja_nome}</strong>.</p>
+            )}
+            {admin && (
+              <label className="check">
+                <input type="checkbox" checked={form.bate_ponto} onChange={(e) => setForm({ ...form, bate_ponto: e.target.checked })} />
+                Registra ponto (desmarque para contas só de administração, que não entram no painel nem na escala)
+              </label>
             )}
             {admin && (
               <p className="ajuda">

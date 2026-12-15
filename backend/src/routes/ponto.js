@@ -17,6 +17,12 @@ import { abonosAprovados } from '../services/justificativas.js';
 const router = Router();
 router.use(autenticar);
 
+// Contas só de administração não registram ponto
+router.use((req, res, next) => {
+  if (req.usuario.bate_ponto === false) return next(new HttpError(403, 'Esta conta é só de administração e não registra ponto.'));
+  next();
+});
+
 // Registra uma marcação com o horário do SERVIDOR (o funcionário não escolhe a hora)
 // Corpo opcional: { latitude, longitude, precisao } vindos do GPS do aparelho
 router.post('/bater', h(async (req, res) => {

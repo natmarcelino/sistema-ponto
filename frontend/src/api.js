@@ -1,7 +1,19 @@
 const BASE = import.meta.env.VITE_API_URL || '/api';
 const CHAVE_TOKEN = 'ponto_token';
 
-export const EMPRESA = import.meta.env.VITE_EMPRESA || 'Poly Plast';
+// Nome do produto e da empresa cliente. A empresa vem do servidor (EMPRESA_NOME),
+// então a mesma versão serve para qualquer cliente.
+export const SISTEMA = 'Pontely';
+export const CONFIG = { empresa: import.meta.env.VITE_EMPRESA || '' };
+
+export async function carregarConfig() {
+  try {
+    const res = await fetch(`${import.meta.env.VITE_API_URL || '/api'}/config`);
+    if (res.ok) Object.assign(CONFIG, await res.json());
+  } catch {
+    /* sem conexão: segue sem o nome da empresa */
+  }
+}
 export const TZ = 'America/Sao_Paulo';
 
 export const getToken = () => localStorage.getItem(CHAVE_TOKEN);

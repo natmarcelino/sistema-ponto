@@ -41,6 +41,11 @@ app.use(express.json({ limit: '100kb' }));
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok', horario: new Date().toISOString() }));
 
+// Nome do sistema e da empresa cliente (cada instalação define EMPRESA_NOME)
+app.get('/api/config', (req, res) =>
+  res.json({ sistema: 'Pontely', empresa: process.env.EMPRESA_NOME || 'Poly Plast' })
+);
+
 app.use('/api/auth', authRoutes);
 app.use('/api/ponto', pontoRoutes);
 app.use('/api/funcionarios', funcionariosRoutes);
@@ -90,4 +95,4 @@ try {
 }
 
 const PORT = process.env.PORT || 3333;
-app.listen(PORT, () => console.log(`Sistema de ponto rodando na porta ${PORT}`));
+app.listen(PORT, () => console.log(`Pontely rodando na porta ${PORT}`));

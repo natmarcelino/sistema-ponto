@@ -34,7 +34,7 @@ export default function Justificativas() {
 
   useEffect(() => {
     api('/funcionarios')
-      .then((l) => setEquipe(l.filter((f) => f.ativo && podeGerenciar(usuario, f))))
+      .then((l) => setEquipe(l.filter((f) => f.ativo && f.bate_ponto !== false && podeGerenciar(usuario, f))))
       .catch(() => setEquipe([]));
   }, [usuario]);
 

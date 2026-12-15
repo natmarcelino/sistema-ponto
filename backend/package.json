@@ -1,7 +1,7 @@
 {
-  "name": "ponto-polyplast-api",
+  "name": "pontely-api",
   "version": "1.0.0",
-  "description": "API do Sistema de Ponto - Poly Plast",
+  "description": "API do Pontely — sistema de ponto eletrônico",
   "type": "module",
   "main": "src/server.js",
   "scripts": {

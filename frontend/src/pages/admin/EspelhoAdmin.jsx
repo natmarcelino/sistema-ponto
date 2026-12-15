@@ -15,7 +15,8 @@ export default function EspelhoAdmin() {
   useEffect(() => {
     // O servidor já devolve só quem você pode ver (gerente: a equipe da loja dele)
     api('/funcionarios')
-      .then((lista) => {
+      .then((todos) => {
+        const lista = todos.filter((f) => f.bate_ponto !== false);
         setFuncionarios(lista);
         if (!params.get('funcionario') && lista.length) {
           setParams({ funcionario: String(lista[0].id) }, { replace: true });

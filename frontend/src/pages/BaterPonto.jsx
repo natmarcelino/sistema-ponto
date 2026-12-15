@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../auth.jsx';
-import { api, descreverLocal, EMPRESA, fmtHorasAbono, fmtMin, linkMapa, obterLocalizacao, TZ } from '../api.js';
+import { api, CONFIG, descreverLocal, fmtHorasAbono, fmtMin, linkMapa, obterLocalizacao, TZ } from '../api.js';
 import Modal from '../components/Modal.jsx';
 
 const fmtHora = (d) =>
@@ -182,7 +182,7 @@ export default function BaterPonto() {
             )}
             <div className="comprovante-corpo">
               <p className="comprovante-titulo">Comprovante de Registro de Ponto</p>
-              <p className="comprovante-empresa">{EMPRESA}</p>
+              <p className="comprovante-empresa">{CONFIG.empresa}</p>
               <dl>
                 <dt>Funcionário</dt>
                 <dd>{comprovante.funcionario}</dd>
@@ -212,6 +212,7 @@ export default function BaterPonto() {
                 <dt>NSR</dt>
                 <dd>{String(comprovante.nsr).padStart(9, '0')}</dd>
               </dl>
+              <p className="comprovante-rodape">Emitido pelo Pontely</p>
             </div>
             <div className="form-acoes sem-impressao">
               {comprovante.latitude != null && (

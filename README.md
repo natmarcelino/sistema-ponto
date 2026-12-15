@@ -1,6 +1,8 @@
-# Sistema de Ponto — Poly Plast
+# Pontely
 
-Sistema web de registro de ponto com **React (Vite)**, **Node.js/Express** e **PostgreSQL**.
+Sistema de ponto eletrônico. Cliente desta instalação: **Poly Plast** (definido em `EMPRESA_NOME`).
+
+Registro de ponto pelo celular com **React (Vite)**, **Node.js/Express** e **PostgreSQL**.
 
 ## Funcionalidades
 
@@ -18,6 +20,10 @@ Sistema web de registro de ponto com **React (Vite)**, **Node.js/Express** e **P
 - A gestão também pode **lançar direto** (já aprovado) — pela tela *Justificativas* ou pelo botão *Justificar* nos dias de falta/atraso do espelho
 - Tipos: atestado médico, declaração de comparecimento, falta justificada, férias, licença e outro
 - Aprovado, o abono cobre o que faltou no dia (nunca vira hora extra): sem falta, sem atraso e sem horas devidas no banco
+
+**Empresa cliente e contas de administração**
+- O nome da empresa exibido no sistema vem da variável `EMPRESA_NOME` (ex.: `Poly Plast`): para outro cliente, basta outra instalação com outro nome e outro banco
+- Contas marcadas como *não registra ponto* (como o administrador do sistema) não batem ponto, não aparecem no painel, na escala nem nos espelhos e entram direto no Painel
 
 **Perfis de acesso**
 - **Administrador geral:** vê e gerencia todas as lojas, cadastra lojas, gerentes e o horário da empresa

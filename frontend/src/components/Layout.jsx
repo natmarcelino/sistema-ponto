@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
-import { EMPRESA, api } from '../api.js';
+import { CONFIG, SISTEMA, api } from '../api.js';
 import { ehAdmin, ehGestor } from '../permissoes.js';
 
 // Ícones simples em SVG (sem dependências)
@@ -33,6 +33,7 @@ export default function Layout() {
   const [pendentes, setPendentes] = useState(0);
   const admin = ehAdmin(usuario);
   const gestor = ehGestor(usuario);
+  const batePonto = usuario.bate_ponto !== false; // contas só de administração não registram ponto
 
   useEffect(() => setMaisAberto(false), [location.pathname]);
 
@@ -50,7 +51,9 @@ export default function Layout() {
   // Navegação inferior do celular: o essencial fica sempre à mão
   const inferior = gestor
     ? [
-        { to: '/', label: 'Ponto', icone: I.ponto, end: true },
+        ...(batePonto
+          ? [{ to: '/', label: 'Ponto', icone: I.ponto, end: true }]
+          : [{ to: '/admin/justificativas', label: 'Atestados', icone: I.atestado, badge: pendentes }]),
         { to: '/admin', label: 'Painel', icone: I.painel, end: true },
         { to: '/admin/escala', label: 'Escala', icone: I.escala },
         { to: '/admin/espelho', label: 'Espelhos', icone: I.espelhos },
@@ -64,11 +67,15 @@ export default function Layout() {
 
   const extras = gestor
     ? [
-        { to: '/admin/justificativas', label: 'Justificativas', icone: I.atestado, badge: pendentes },
+        ...(batePonto ? [{ to: '/admin/justificativas', label: 'Justificativas', icone: I.atestado, badge: pendentes }] : []),
         { to: '/admin/funcionarios', label: 'Funcionários', icone: I.funcionarios },
         ...(admin ? [{ to: '/admin/locais', label: 'Lojas', icone: I.locais }] : []),
-        { to: '/espelho', label: 'Meu espelho', icone: I.espelho },
-        { to: '/atestados', label: 'Meus atestados', icone: I.atestado },
+        ...(batePonto
+          ? [
+              { to: '/espelho', label: 'Meu espelho', icone: I.espelho },
+              { to: '/atestados', label: 'Meus atestados', icone: I.atestado },
+            ]
+          : []),
         { to: '/conta', label: 'Minha conta', icone: I.conta },
       ]
     : [];
@@ -81,18 +88,22 @@ export default function Layout() {
         <div className="marca">
           <span className="marca-icone" aria-hidden>◷</span>
           <div>
-            <strong>Ponto</strong>
-            <small>{usuario.loja_nome || EMPRESA}</small>
+            <strong>{SISTEMA}</strong>
+            <small>{usuario.loja_nome || CONFIG.empresa}</small>
           </div>
         </div>
 
         <nav className="menu">
-          <NavLink to="/" end>Bater ponto</NavLink>
-          <NavLink to="/espelho">Meu espelho</NavLink>
-          <NavLink to="/atestados">Atestados</NavLink>
+          {batePonto && (
+            <>
+              <NavLink to="/" end>Bater ponto</NavLink>
+              <NavLink to="/espelho">Meu espelho</NavLink>
+              <NavLink to="/atestados">Atestados</NavLink>
+            </>
+          )}
           {gestor && (
             <>
-              <span className="menu-sep" />
+              {batePonto && <span className="menu-sep" />}
               <NavLink to="/admin" end>Painel</NavLink>
               <NavLink to="/admin/espelho">Espelhos</NavLink>
               <NavLink to="/admin/escala">Escala</NavLink>
@@ -119,7 +130,10 @@ export default function Layout() {
       <nav className="nav-inferior" aria-label="Navegação principal">
         {inferior.map((item) => (
           <NavLink key={item.to} to={item.to} end={item.end}>
-            <Icone d={item.icone} />
+            <span className="icone-badge">
+              <Icone d={item.icone} />
+              {item.badge > 0 && <span className="badge">{item.badge}</span>}
+            </span>
             <span>{item.label}</span>
           </NavLink>
         ))}
@@ -127,7 +141,7 @@ export default function Layout() {
           <button className={extraAtivo || maisAberto ? 'active' : ''} onClick={() => setMaisAberto((v) => !v)}>
             <span className="icone-badge">
               <Icone d={I.mais} />
-              {pendentes > 0 && <span className="badge">{pendentes}</span>}
+              {batePonto && pendentes > 0 && <span className="badge">{pendentes}</span>}
             </span>
             <span>Mais</span>
           </button>

@@ -297,6 +297,7 @@ td > .tag:first-child { margin-left: 0; }
 .comprovante-corpo dt { color: var(--texto-2); }
 .comprovante-corpo dd { margin: 0; font-weight: 600; }
 .comprovante-hora { font-size: 20px; }
+.comprovante-rodape { margin: 14px 0 0; text-align: center; font-size: 11px; color: var(--texto-3); }
 
 /* ---------- Totais ---------- */
 .cards-totais { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
