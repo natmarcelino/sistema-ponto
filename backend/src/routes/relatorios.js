@@ -6,6 +6,7 @@ import { TZ, validarPeriodo } from '../utils/horas.js';
 import { espelhoParaCsv, gerarEspelho } from '../services/espelho.js';
 import { carregarHorarios, horarioDoDia } from '../services/jornada.js';
 import { diaLocal } from '../utils/horas.js';
+import { ROTULO_CURTO } from '../services/justificativas.js';
 import { carregarFuncionario, lojaDoFiltro, podeVer } from '../services/acesso.js';
 
 const router = Router();
@@ -71,7 +72,11 @@ router.get('/presenca', apenasGestor, h(async (req, res) => {
             COUNT(r.id) FILTER (WHERE r.dentro_local = FALSE)::int AS fora,
             EXISTS (SELECT 1 FROM folgas fo
                      WHERE fo.funcionario_id = f.id
-                       AND fo.data = (NOW() AT TIME ZONE $1)::date) AS folga
+                       AND fo.data = (NOW() AT TIME ZONE $1)::date) AS folga,
+            (SELECT j.tipo FROM justificativas j
+              WHERE j.funcionario_id = f.id AND j.status = 'APROVADO' AND j.minutos IS NULL
+                AND (NOW() AT TIME ZONE $1)::date BETWEEN j.data_inicio AND j.data_fim
+              LIMIT 1) AS justificativa
        FROM funcionarios f
        LEFT JOIN registros r
               ON r.funcionario_id = f.id
@@ -88,6 +93,7 @@ router.get('/presenca', apenasGestor, h(async (req, res) => {
       ...r,
       status:
         r.qtd === 0 && !trabalhaHoje ? 'Descanso'
+        : r.qtd === 0 && r.justificativa ? ROTULO_CURTO[r.justificativa]
         : r.qtd === 0 && r.folga ? 'Folga'
         : r.qtd === 0 ? 'Sem registro'
         : r.qtd % 2 === 1 ? 'Trabalhando'

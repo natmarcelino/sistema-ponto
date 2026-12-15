@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../auth.jsx';
-import { api, descreverLocal, EMPRESA, fmtMin, linkMapa, obterLocalizacao, TZ } from '../api.js';
+import { api, descreverLocal, EMPRESA, fmtHorasAbono, fmtMin, linkMapa, obterLocalizacao, TZ } from '../api.js';
 import Modal from '../components/Modal.jsx';
 
 const fmtHora = (d) =>
@@ -117,6 +117,13 @@ export default function BaterPonto() {
         )}
         {hoje?.folga && <div className="aviso-dia folga">Hoje é sua folga. Bom descanso!</div>}
         {hoje?.descanso && <div className="aviso-dia">Hoje é dia de descanso semanal.</div>}
+        {hoje?.justificativa && (
+          <div className="aviso-dia justificado">
+            {hoje.justificativa.minutos == null
+              ? `Hoje: ${hoje.justificativa.rotulo}. O dia está abonado.`
+              : `Hoje: ${hoje.justificativa.rotulo} — ${fmtHorasAbono(hoje.justificativa.minutos)} abonadas na jornada.`}
+          </div>
+        )}
 
         {hoje?.jornadaMinutos > 0 && (
           <>

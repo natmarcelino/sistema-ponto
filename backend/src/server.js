@@ -13,6 +13,7 @@ import registrosRoutes from './routes/registros.js';
 import relatoriosRoutes from './routes/relatorios.js';
 import locaisRoutes from './routes/locais.js';
 import escalaRoutes from './routes/escala.js';
+import justificativasRoutes from './routes/justificativas.js';
 
 if (!process.env.JWT_SECRET) {
   console.error('Defina JWT_SECRET nas variáveis de ambiente (arquivo .env em desenvolvimento).');
@@ -21,9 +22,21 @@ if (!process.env.JWT_SECRET) {
 
 const app = express();
 app.set('trust proxy', 1);
-app.use(helmet());
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        // blob: permite mostrar a foto do atestado baixada pelo app
+        'img-src': ["'self'", 'data:', 'blob:'],
+        'frame-src': ["'self'", 'blob:'],
+      },
+    },
+  })
+);
 // Em produção o site é servido pelo próprio servidor (mesmo endereço), então CORS só importa em desenvolvimento
 if (process.env.CORS_ORIGIN) app.use(cors({ origin: process.env.CORS_ORIGIN.split(',') }));
+// Atestados podem trazer anexo (foto ou PDF), então essa rota aceita corpo maior
+app.use('/api/justificativas', express.json({ limit: '8mb' }), justificativasRoutes);
 app.use(express.json({ limit: '100kb' }));
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok', horario: new Date().toISOString() }));

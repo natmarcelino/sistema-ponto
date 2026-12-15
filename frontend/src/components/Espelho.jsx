@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, baixarArquivo, dataBR, descreverLocal, fmtMin, linkMapa, periodoMesAtual } from '../api.js';
 import Modal from './Modal.jsx';
+import FormJustificativa from './FormJustificativa.jsx';
 
 const CLASSE_OCORRENCIA = {
   erro: 'tag tag-vermelha',
   alerta: 'tag tag-amarela',
   info: 'tag tag-azul',
   folga: 'tag tag-roxa',
+  justificado: 'tag tag-teal',
   neutra: 'tag',
 };
 
@@ -18,6 +20,7 @@ export default function Espelho({ funcionarioId, admin = false }) {
 
   const [ajuste, setAjuste] = useState(null); // { data, hora, justificativa }
   const [desconsiderar, setDesconsiderar] = useState(null); // { marcacao, data, motivo }
+  const [justificar, setJustificar] = useState(null); // data (AAAA-MM-DD)
   const [salvando, setSalvando] = useState(false);
   const [erroModal, setErroModal] = useState('');
 
@@ -165,6 +168,10 @@ export default function Espelho({ funcionarioId, admin = false }) {
               <strong>{t.folgas}</strong>
             </div>
             <div className="card-total">
+              <span>Justificados</span>
+              <strong>{t.justificados}</strong>
+            </div>
+            <div className="card-total">
               <span>Fora do local</span>
               <strong className={t.foraDoLocal ? 'negativo' : ''}>{t.foraDoLocal}</strong>
             </div>
@@ -266,6 +273,11 @@ export default function Espelho({ funcionarioId, admin = false }) {
                         >
                           + Ajuste
                         </button>
+                        {d.ocorrencias.some((o) => o.tipo === 'erro' || o.texto.startsWith('Atraso')) && (
+                          <button className="btn btn-fantasma btn-pequeno btn-justificar" onClick={() => setJustificar(d.data)}>
+                            Justificar
+                          </button>
+                        )}
                       </td>
                     )}
                   </tr>
@@ -316,6 +328,20 @@ export default function Espelho({ funcionarioId, admin = false }) {
               <button className="btn btn-primario" disabled={salvando}>{salvando ? 'Salvando…' : 'Incluir'}</button>
             </div>
           </form>
+        )}
+      </Modal>
+
+      <Modal titulo="Justificar ausência" aberto={Boolean(justificar)} onFechar={() => setJustificar(null)} largura={560}>
+        {justificar && espelho && (
+          <FormJustificativa
+            funcionarioFixo={{ id: espelho.funcionario.id, nome: espelho.funcionario.nome }}
+            dataInicial={justificar}
+            onCancelar={() => setJustificar(null)}
+            onSalvo={() => {
+              setJustificar(null);
+              carregar();
+            }}
+          />
         )}
       </Modal>
 

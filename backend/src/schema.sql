@@ -97,3 +97,32 @@ ALTER TABLE funcionarios DROP CONSTRAINT IF EXISTS funcionarios_perfil_check;
 ALTER TABLE funcionarios ADD CONSTRAINT funcionarios_perfil_check
   CHECK (perfil IN ('ADMIN', 'GERENTE', 'FUNCIONARIO'));
 CREATE INDEX IF NOT EXISTS idx_funcionarios_loja ON funcionarios (loja_id);
+
+-- ---------- Justificativas / atestados (v3) ----------
+-- Enviadas pelo funcionário (ficam PENDENTES) ou lançadas pela gestão (já APROVADAS).
+-- Só as APROVADAS abonam: minutos NULL = dia inteiro; senão abona só aquela quantidade por dia.
+CREATE TABLE IF NOT EXISTS justificativas (
+  id              SERIAL PRIMARY KEY,
+  funcionario_id  INTEGER NOT NULL REFERENCES funcionarios(id),
+  tipo            VARCHAR(20) NOT NULL
+                  CHECK (tipo IN ('ATESTADO', 'DECLARACAO', 'FALTA_JUSTIFICADA', 'FERIAS', 'LICENCA', 'OUTRO')),
+  data_inicio     DATE NOT NULL,
+  data_fim        DATE NOT NULL,
+  minutos         INTEGER CHECK (minutos IS NULL OR minutos BETWEEN 1 AND 720),
+  observacao      TEXT,
+  status          VARCHAR(10) NOT NULL DEFAULT 'PENDENTE'
+                  CHECK (status IN ('PENDENTE', 'APROVADO', 'RECUSADO')),
+  motivo_recusa   TEXT,
+  arquivo         BYTEA,
+  arquivo_nome    TEXT,
+  arquivo_tipo    TEXT,
+  criado_por      INTEGER REFERENCES funcionarios(id),
+  criado_em       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  analisado_por   INTEGER REFERENCES funcionarios(id),
+  analisado_em    TIMESTAMPTZ,
+  CHECK (data_fim >= data_inicio)
+);
+
+CREATE INDEX IF NOT EXISTS idx_justificativas_func_periodo
+  ON justificativas (funcionario_id, data_inicio, data_fim);
+CREATE INDEX IF NOT EXISTS idx_justificativas_status ON justificativas (status);

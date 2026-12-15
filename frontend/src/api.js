@@ -103,3 +103,72 @@ export function descreverLocal(loc) {
   }
   return { texto: 'Localização registrada', classe: 'tag tag-azul' };
 }
+
+// ---------- Justificativas ----------
+export const TIPOS_JUSTIFICATIVA = {
+  ATESTADO: 'Atestado médico',
+  DECLARACAO: 'Declaração de comparecimento',
+  FALTA_JUSTIFICADA: 'Falta justificada',
+  FERIAS: 'Férias',
+  LICENCA: 'Licença',
+  OUTRO: 'Outro',
+};
+
+// Baixa o anexo com o login do usuário e devolve um endereço local (blob:) para mostrar
+export async function urlDoAnexo(id) {
+  const res = await fetch(`${BASE}/justificativas/${id}/arquivo`, {
+    headers: { Authorization: `Bearer ${getToken()}` },
+  });
+  if (!res.ok) throw new Error('Não foi possível abrir o anexo.');
+  return URL.createObjectURL(await res.blob());
+}
+
+// Foto do celular costuma ter vários MB: reduz para no máx. 1600 px em JPEG antes de enviar
+export async function prepararAnexo(arquivo) {
+  if (!arquivo) return null;
+  const paraBase64 = (blob) =>
+    new Promise((ok, falha) => {
+      const r = new FileReader();
+      r.onload = () => ok(String(r.result).split(',')[1]);
+      r.onerror = () => falha(new Error('Não foi possível ler o arquivo.'));
+      r.readAsDataURL(blob);
+    });
+
+  if (arquivo.type === 'application/pdf') {
+    if (arquivo.size > 5 * 1024 * 1024) throw new Error('O PDF passa de 5 MB.');
+    return { nome: arquivo.name, tipo: arquivo.type, base64: await paraBase64(arquivo) };
+  }
+  if (!arquivo.type.startsWith('image/')) throw new Error('Envie uma foto ou um PDF.');
+
+  const url = URL.createObjectURL(arquivo);
+  try {
+    const img = await new Promise((ok, falha) => {
+      const i = new Image();
+      i.onload = () => ok(i);
+      i.onerror = () => falha(new Error('Não foi possível abrir a foto. Tente tirar outra.'));
+      i.src = url;
+    });
+    const esc = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.width * esc);
+    canvas.height = Math.round(img.height * esc);
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/jpeg', 0.82));
+    const nome = arquivo.name.replace(/\.[^.]+$/, '') + '.jpg';
+    return { nome, tipo: 'image/jpeg', base64: await paraBase64(blob) };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+export function periodoBR(ini, fim) {
+  if (ini === fim) return dataBR(ini);
+  return ini.slice(0, 4) === fim.slice(0, 4) ? `${dataBR(ini).slice(0, 5)} a ${dataBR(fim)}` : `${dataBR(ini)} a ${dataBR(fim)}`;
+}
+
+export function fmtHorasAbono(min) {
+  if (min == null) return 'Dia inteiro';
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return h ? `${h}h${m ? String(m).padStart(2, '0') : ''}` : `${m} min`;
+}

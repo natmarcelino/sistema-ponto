@@ -12,6 +12,13 @@ Sistema web de registro de ponto com **React (Vite)**, **Node.js/Express** e **P
 - Consulta o próprio **espelho de ponto** por período, com banco de horas, e exporta em CSV ou imprime
 - Altera a própria senha
 
+**Atestados e justificativas**
+- O funcionário envia pelo celular (aba *Atestados*): tipo, período, dia inteiro ou só algumas horas, observação e foto/PDF do atestado (a foto é reduzida antes de enviar)
+- O gestor recebe o aviso no painel, vê o anexo e **aprova** ou **recusa** com motivo; dá para retirar um abono depois
+- A gestão também pode **lançar direto** (já aprovado) — pela tela *Justificativas* ou pelo botão *Justificar* nos dias de falta/atraso do espelho
+- Tipos: atestado médico, declaração de comparecimento, falta justificada, férias, licença e outro
+- Aprovado, o abono cobre o que faltou no dia (nunca vira hora extra): sem falta, sem atraso e sem horas devidas no banco
+
 **Perfis de acesso**
 - **Administrador geral:** vê e gerencia todas as lojas, cadastra lojas, gerentes e o horário da empresa
 - **Gerente da loja:** vê painel, espelhos e escala só da equipe da loja dele, e cadastra/edita os funcionários dela (não altera horário, lojas nem outros gerentes)
@@ -104,6 +111,7 @@ sistema-ponto/
 │       │   ├── registros.js     # ajustes e desconsiderações (admin)
 │       │   ├── locais.js        # locais de trabalho / cerca virtual (admin)
 │       │   ├── escala.js        # horário da empresa e folgas semanais
+│       │   ├── justificativas.js # atestados, férias, abonos
 │       │   └── relatorios.js    # espelho, CSV, resumo, presença
 │       ├── services/espelho.js  # cálculo de horas e banco de horas
 │       ├── services/jornada.js  # horários, folgas e tolerâncias
@@ -135,6 +143,9 @@ sistema-ponto/
 | GET | `/api/registros/desconsiderados?funcionario_id` | admin | Histórico de desconsiderações |
 | GET/PUT | `/api/escala/horarios` | logado / admin | Ver / alterar o horário da empresa |
 | GET/PUT | `/api/escala/folgas?semana` | admin | Ver / definir a folga da semana |
+| GET/POST | `/api/justificativas` | logado | Listar / enviar atestado (gestão lança já aprovado) |
+| PATCH | `/api/justificativas/:id/status` | gestão | Aprovar ou recusar |
+| GET | `/api/justificativas/:id/arquivo` | logado* | Anexo do atestado |
 | GET/POST | `/api/locais` | admin | Listar / cadastrar locais de trabalho |
 | PUT | `/api/locais/:id` | admin | Editar / desativar local |
 

@@ -12,6 +12,7 @@ import {
 } from '../utils/geo.js';
 import { formatarMarcacao, marcacoesDoDia } from '../services/espelho.js';
 import { carregarFolgas, carregarHorarios, horarioDoDia, proximaFolga } from '../services/jornada.js';
+import { abonosAprovados } from '../services/justificativas.js';
 
 const router = Router();
 router.use(autenticar);
@@ -103,21 +104,25 @@ router.get('/hoje', h(async (req, res) => {
   let trabalhado = calcularMinutos(datas);
   if (emAndamento) trabalhado += Math.floor((Date.now() - datas.at(-1).getTime()) / 60000);
 
-  const [horarios, folgasHoje, proxima] = await Promise.all([
+  const [horarios, folgasHoje, proxima, abonos] = await Promise.all([
     carregarHorarios(),
     carregarFolgas(req.usuario.id, dia, dia),
     proximaFolga(req.usuario.id, dia),
+    abonosAprovados(req.usuario.id, dia, dia),
   ]);
   const horario = horarioDoDia(horarios, dia);
   const folga = folgasHoje.has(dia);
-  const diaDeTrabalho = horario.trabalha && !folga;
+  const abono = abonos.get(dia) ?? null;
+  const diaDeTrabalho = horario.trabalha && !folga && !(abono && abono.minutos == null);
+  const jornada = diaDeTrabalho ? Math.max(0, horario.previsto - (abono?.minutos ?? 0)) : 0;
 
   res.json({
     data: dia,
     marcacoes: marcacoes.map(formatarMarcacao),
     ultimaMarcacao: marcacoes.at(-1)?.data_hora ?? null,
     trabalhadoMinutos: trabalhado,
-    jornadaMinutos: diaDeTrabalho ? horario.previsto : 0,
+    jornadaMinutos: jornada,
+    justificativa: abono && horario.trabalha && !folga ? abono : null,
     horario: diaDeTrabalho
       ? { entrada: horario.entrada, saida: horario.saida, intervalo: horario.intervalo_minutos }
       : null,

@@ -10,6 +10,7 @@ import {
   hhmmParaMin,
 } from '../utils/horas.js';
 import { TOLERANCIA_DIARIA, TOLERANCIA_ATRASO, carregarFolgas, carregarHorarios, horarioDoDia } from './jornada.js';
+import { abonosAprovados } from './justificativas.js';
 
 export async function buscarMarcacoes(funcionarioId, inicio, fim) {
   const { rows } = await query(
@@ -60,10 +61,11 @@ export async function gerarEspelho(funcionario, inicio, fim) {
   const fimEfetivo = fim > hoje ? hoje : fim;
   const temDias = inicio <= fimEfetivo;
 
-  const [marcacoes, horarios, folgas] = await Promise.all([
+  const [marcacoes, horarios, folgas, abonos] = await Promise.all([
     temDias ? buscarMarcacoes(funcionario.id, inicio, fimEfetivo) : [],
     carregarHorarios(),
     temDias ? carregarFolgas(funcionario.id, inicio, fimEfetivo) : new Set(),
+    temDias ? abonosAprovados(funcionario.id, inicio, fimEfetivo) : new Map(),
   ]);
 
   const porDia = new Map();
@@ -75,7 +77,7 @@ export async function gerarEspelho(funcionario, inicio, fim) {
   const dias = [];
   const totais = {
     trabalhado: 0, previsto: 0, saldo: 0, extras: 0, devidas: 0,
-    faltas: 0, folgas: 0, atrasos: 0, inconsistencias: 0, foraDoLocal: 0,
+    faltas: 0, folgas: 0, atrasos: 0, inconsistencias: 0, foraDoLocal: 0, justificados: 0, abonado: 0,
   };
 
   // Dias antes do cadastro da pessoa não contam (nem falta, nem horas previstas)
@@ -87,18 +89,31 @@ export async function gerarEspelho(funcionario, inicio, fim) {
       if (admissao && dia < admissao && !lista.length) continue;
       const horario = horarioDoDia(horarios, dia);
       const folga = folgas.has(dia);
-      const diaDeTrabalho = horario.trabalha && !folga;
+      const abono = abonos.get(dia);
+      const abonoDiaInteiro = abono && abono.minutos == null;
+      const diaDeTrabalho = horario.trabalha && !folga && !abonoDiaInteiro;
       const impar = lista.length % 2 === 1;
       const trabalhado = calcularMinutos(lista.map((m) => new Date(m.data_hora)));
 
       // O dia de hoje só entra no saldo quando a jornada já foi encerrada
       const contaNoSaldo = dia !== hoje || (lista.length > 0 && !impar);
-      const previsto = contaNoSaldo && diaDeTrabalho ? horario.previsto : 0;
+      const previstoHorario = contaNoSaldo && horario.trabalha && !folga ? horario.previsto : 0;
+      // Abono aprovado cobre só o que faltou (nunca vira hora extra):
+      // dia inteiro cobre até a jornada toda; declaração de horas cobre até aquela quantidade
+      const faltou = Math.max(0, previstoHorario - trabalhado);
+      const abonado = !abono ? 0 : Math.min(faltou, abonoDiaInteiro ? previstoHorario : abono.minutos);
+      const previsto = previstoHorario - abonado;
       let saldo = contaNoSaldo ? trabalhado - previsto : 0;
       // Tolerância diária: pequenas variações não viram extra nem desconto
       if (previsto > 0 && lista.length > 0 && !impar && Math.abs(saldo) <= TOLERANCIA_DIARIA) saldo = 0;
 
       const ocorrencias = [];
+      if (abono && (horario.trabalha && !folga)) {
+        const hh = Math.floor((abono.minutos ?? 0) / 60);
+        const mm = (abono.minutos ?? 0) % 60;
+        const h = abono.minutos == null ? '' : ` (${hh ? `${hh}h` : ''}${mm ? `${String(mm).padStart(hh ? 2 : 1, '0')}${hh ? '' : ' min'}` : ''})`;
+        ocorrencias.push({ texto: `${abono.rotulo}${h}`, tipo: 'justificado' });
+      }
       if (folga && !lista.length) ocorrencias.push({ texto: 'Folga', tipo: 'folga' });
       if (!horario.trabalha && !lista.length) ocorrencias.push({ texto: 'Descanso', tipo: 'neutra' });
       if (impar) {
@@ -115,7 +130,7 @@ export async function gerarEspelho(funcionario, inicio, fim) {
       else if (lista.length && !horario.trabalha) ocorrencias.push({ texto: `Trabalho no ${horario.nome.toLowerCase()}`, tipo: 'alerta' });
 
       let atraso = 0;
-      if (diaDeTrabalho && lista.length && horario.entrada) {
+      if (diaDeTrabalho && !abono && lista.length && horario.entrada) {
         const diff = hhmmParaMin(lista[0].hora) - hhmmParaMin(horario.entrada);
         if (diff > TOLERANCIA_ATRASO) {
           atraso = diff;
@@ -125,6 +140,8 @@ export async function gerarEspelho(funcionario, inicio, fim) {
 
       if (ocorrencias.some((o) => o.texto === 'Falta')) totais.faltas += 1;
       if (folga) totais.folgas += 1;
+      if (abono && horario.trabalha && !folga) totais.justificados += 1;
+      totais.abonado += abonado;
       if (atraso) totais.atrasos += 1;
       if (ocorrencias.some((o) => o.texto === 'Marcação ímpar')) totais.inconsistencias += 1;
       totais.foraDoLocal += lista.filter((m) => m.dentro_local === false).length;
@@ -146,6 +163,7 @@ export async function gerarEspelho(funcionario, inicio, fim) {
         previsto,
         saldo,
         atraso,
+        abonado,
         ocorrencias,
       });
     }
@@ -215,6 +233,8 @@ export function espelhoParaCsv(espelho) {
   linhas.push(['Faltas', t.faltas]);
   linhas.push(['Folgas', t.folgas]);
   linhas.push(['Atrasos', t.atrasos]);
+  linhas.push(['Dias justificados', t.justificados]);
+  linhas.push(['Horas abonadas', formatarMinutos(t.abonado)]);
   linhas.push(['Marcações fora do local', t.foraDoLocal]);
   linhas.push([]);
   linhas.push(['Legenda: (aj) = incluída por ajuste; (fora) = registrada fora do local de trabalho']);

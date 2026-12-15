@@ -181,6 +181,7 @@ td > .tag:first-child { margin-left: 0; }
 .tag-amarela { background: var(--amarelo-claro); color: var(--amarelo); }
 .tag-laranja { background: var(--laranja-claro); color: var(--laranja); }
 .tag-roxa { background: #f1ebff; color: #6d28d9; }
+.tag-teal { background: #e0f5f3; color: #0f766e; }
 .ocorrencias { display: flex; flex-wrap: wrap; gap: 4px; }
 .ocorrencias .tag { margin-left: 0; }
 
@@ -339,6 +340,49 @@ td > .tag:first-child { margin-left: 0; }
 .tabela .centro { text-align: center; }
 .tabela-compacta td { padding: 7px 4px; }
 .input-curto { width: 90px; }
+
+/* ---------- Justificativas ---------- */
+.estreito-medio { max-width: 860px; }
+.badge {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 6px;
+  border-radius: 999px; background: #dc2626; color: #fff; font-size: 11px; font-weight: 700; line-height: 1;
+}
+.icone-badge { position: relative; display: inline-flex; }
+.icone-badge .badge { position: absolute; top: -4px; right: -12px; margin: 0; }
+.alerta-link { display: block; text-decoration: none !important; }
+.alerta-link:hover { filter: brightness(0.97); }
+.abas { display: inline-flex; background: var(--branco); border: 1px solid var(--borda); border-radius: 10px; padding: 3px; gap: 2px; }
+.abas button { border: none; background: none; font: inherit; font-weight: 600; color: var(--texto-2); padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+.abas button.ativa { background: var(--azul-claro); color: var(--azul); }
+.lista-just { display: flex; flex-direction: column; gap: 12px; }
+.vazio-cartao { background: var(--branco); border: 1px dashed var(--borda); border-radius: var(--raio); padding: 28px; text-align: center; color: var(--texto-3); }
+.just-card { background: var(--branco); border: 1px solid var(--borda); border-left: 4px solid var(--borda); border-radius: var(--raio); padding: 14px 16px; box-shadow: var(--sombra); }
+.just-card.status-pendente { border-left-color: #f59e0b; }
+.just-card.status-aprovado { border-left-color: var(--verde); }
+.just-card.status-recusado { border-left-color: var(--vermelho); }
+.just-card header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.just-card header > div { display: flex; flex-direction: column; }
+.just-nome { font-size: 16px; }
+.just-tipo { color: var(--texto-2); font-size: 14px; }
+.just-tipo.forte { color: var(--texto); font-weight: 700; font-size: 16px; }
+.just-periodo { margin: 6px 0 0; font-weight: 600; }
+.just-obs { margin: 6px 0 0; color: var(--texto-2); font-style: italic; }
+.just-recusa { margin: 6px 0 0; color: var(--vermelho); font-size: 14px; }
+.just-meta { margin: 8px 0 0; color: var(--texto-3); font-size: 12px; }
+.just-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; justify-content: flex-end; }
+.just-acoes:empty { display: none; }
+.btn-sucesso { background: var(--verde); color: #fff; }
+.btn-sucesso:hover:not(:disabled) { filter: brightness(0.92); }
+.btn-perigo-claro { background: var(--vermelho-claro); color: var(--vermelho); }
+.anexo-preview { display: block; max-width: 100%; max-height: 75vh; margin: 0 auto; border-radius: 8px; }
+.aviso-dia.justificado { background: #e0f5f3; color: #0f766e; }
+.btn-justificar { margin-left: 6px; color: #0f766e; }
+.campo-arquivo { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.campo-arquivo .rotulo { font-size: 13px; font-weight: 600; color: var(--texto-2); }
+.seletor-arquivo { flex-direction: row; cursor: pointer; font-size: 14px; color: var(--texto); }
+.seletor-arquivo input { display: none; }
+.arquivo-escolhido { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; background: var(--fundo); padding: 4px 10px; border-radius: 8px; word-break: break-all; }
+.arquivo-escolhido button { border: none; background: none; font-size: 18px; cursor: pointer; color: var(--texto-3); }
 
 /* ---------- Escala ---------- */
 .escala-nav { align-items: center; }
@@ -634,6 +678,12 @@ input[type='range'] { padding: 0; border: none; box-shadow: none; accent-color: 
   .tabela-cards td.acoes { grid-column: 1 / -1; display: flex; gap: 8px; text-align: left; }
   .tabela-cards td.acoes .btn { flex: 1; padding: 10px; }
   .tabela-cards td.acoes .btn + .btn { margin-left: 0; }
+  .tabela-espelho .c-acao { display: flex; gap: 6px; justify-content: flex-end; }
+  .btn-justificar { margin-left: 0; }
+  .seletor-arquivo { width: 100%; padding: 12px; }
+  .just-acoes .btn { flex: 1; padding: 10px; }
+  .filtros .abas { grid-column: 1 / -1; display: flex; }
+  .abas button { flex: 1; }
 
   /* Escala: cada funcionário é um cartão com os 7 dias */
   .escala-nav { grid-template-columns: auto 1fr auto; }
