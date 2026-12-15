@@ -78,9 +78,13 @@ export async function gerarEspelho(funcionario, inicio, fim) {
     faltas: 0, folgas: 0, atrasos: 0, inconsistencias: 0, foraDoLocal: 0,
   };
 
+  // Dias antes do cadastro da pessoa não contam (nem falta, nem horas previstas)
+  const admissao = funcionario.criado_em ? diaLocal(new Date(funcionario.criado_em)) : null;
+
   if (temDias) {
     for (const dia of diasEntre(inicio, fimEfetivo)) {
       const lista = porDia.get(dia) || [];
+      if (admissao && dia < admissao && !lista.length) continue;
       const horario = horarioDoDia(horarios, dia);
       const folga = folgas.has(dia);
       const diaDeTrabalho = horario.trabalha && !folga;

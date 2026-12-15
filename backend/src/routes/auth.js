@@ -21,7 +21,12 @@ router.post('/login', limiteLogin, h(async (req, res) => {
   const { email, senha } = req.body || {};
   if (!email || !senha) throw new HttpError(400, 'Informe e-mail e senha.');
 
-  const { rows } = await query('SELECT * FROM funcionarios WHERE lower(email) = lower($1)', [
+  const { rows } = await query(
+    `SELECT f.*, l.nome AS loja_nome
+       FROM funcionarios f
+       LEFT JOIN locais l ON l.id = f.loja_id
+      WHERE lower(f.email) = lower($1)`,
+    [
     String(email).trim(),
   ]);
   const u = rows[0];

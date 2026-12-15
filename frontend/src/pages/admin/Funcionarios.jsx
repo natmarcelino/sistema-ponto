@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api.js';
+import { useAuth } from '../../auth.jsx';
 import Modal from '../../components/Modal.jsx';
+import FiltroLoja, { lojaSalva } from '../../components/FiltroLoja.jsx';
+import { NOMES_PERFIL, ehAdmin, podeGerenciar } from '../../permissoes.js';
 
 const VAZIO = {
   nome: '',
@@ -9,13 +12,23 @@ const VAZIO = {
   matricula: '',
   cargo: '',
   perfil: 'FUNCIONARIO',
+  loja_id: '',
   senha: '',
   ativo: true,
 };
 
+const TAG_PERFIL = {
+  ADMIN: <span className="tag tag-azul">Admin geral</span>,
+  GERENTE: <span className="tag tag-roxa">Gerente</span>,
+  FUNCIONARIO: 'Funcionário',
+};
 
 export default function Funcionarios() {
+  const { usuario } = useAuth();
+  const admin = ehAdmin(usuario);
   const [lista, setLista] = useState([]);
+  const [lojas, setLojas] = useState([]);
+  const [loja, setLoja] = useState(admin ? lojaSalva() : '');
   const [busca, setBusca] = useState('');
   const [erro, setErro] = useState('');
   const [form, setForm] = useState(null); // null = fechado; { id?, ... }
@@ -23,16 +36,22 @@ export default function Funcionarios() {
   const [salvando, setSalvando] = useState(false);
 
   const carregar = useCallback(() => {
-    api('/funcionarios').then(setLista).catch((e) => setErro(e.message));
-  }, []);
+    api(`/funcionarios${loja ? `?loja_id=${loja}` : ''}`).then(setLista).catch((e) => setErro(e.message));
+  }, [loja]);
 
   useEffect(() => {
     carregar();
   }, [carregar]);
 
+  useEffect(() => {
+    if (admin) api('/locais').then(setLojas).catch(() => setLojas([]));
+  }, [admin]);
+
   function abrirNovo() {
     setErroForm('');
-    setForm({ ...VAZIO });
+    // Com uma loja filtrada (ou uma loja só), o cadastro já vem nela
+    const lojaPadrao = loja || (lojas.filter((l) => l.ativo).length === 1 ? String(lojas.find((l) => l.ativo).id) : '');
+    setForm({ ...VAZIO, loja_id: lojaPadrao });
   }
 
   function abrirEdicao(f) {
@@ -44,6 +63,7 @@ export default function Funcionarios() {
       matricula: f.matricula || '',
       cargo: f.cargo || '',
       perfil: f.perfil,
+      loja_id: f.loja_id ? String(f.loja_id) : '',
       senha: '',
       ativo: f.ativo,
     });
@@ -58,8 +78,8 @@ export default function Funcionarios() {
       email: form.email,
       matricula: form.matricula,
       cargo: form.cargo,
-      perfil: form.perfil,
       ativo: form.ativo,
+      ...(admin ? { perfil: form.perfil, loja_id: form.loja_id ? Number(form.loja_id) : null } : {}),
       ...(form.senha ? { senha: form.senha } : {}),
     };
     try {
@@ -75,7 +95,9 @@ export default function Funcionarios() {
   }
 
   const filtrados = lista.filter((f) =>
-    `${f.nome} ${f.email} ${f.matricula || ''} ${f.cargo || ''}`.toLowerCase().includes(busca.toLowerCase())
+    `${f.nome} ${f.email} ${f.matricula || ''} ${f.cargo || ''} ${f.loja_nome || ''}`
+      .toLowerCase()
+      .includes(busca.toLowerCase())
   );
 
   const campo = (nome) => ({
@@ -88,7 +110,10 @@ export default function Funcionarios() {
       <div className="pagina-cabecalho com-acao">
         <div>
           <h1>Funcionários</h1>
-          <p>{lista.filter((f) => f.ativo).length} ativos</p>
+          <p>
+            {!admin && usuario.loja_nome ? `${usuario.loja_nome} · ` : ''}
+            {lista.filter((f) => f.ativo).length} ativos
+          </p>
         </div>
         <button className="btn btn-primario" onClick={abrirNovo}>+ Novo funcionário</button>
       </div>
@@ -96,8 +121,9 @@ export default function Funcionarios() {
       <div className="filtros">
         <label className="largo">
           Buscar
-          <input placeholder="Nome, e-mail, matrícula ou cargo" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <input placeholder="Nome, e-mail, matrícula, cargo ou loja" value={busca} onChange={(e) => setBusca(e.target.value)} />
         </label>
+        <FiltroLoja valor={loja} onChange={setLoja} />
       </div>
 
       {erro && <div className="alerta alerta-erro">{erro}</div>}
@@ -109,6 +135,7 @@ export default function Funcionarios() {
               <th>Nome</th>
               <th>Matrícula</th>
               <th>Cargo</th>
+              <th>Loja</th>
               <th>Perfil</th>
               <th>Situação</th>
               <th />
@@ -116,7 +143,7 @@ export default function Funcionarios() {
           </thead>
           <tbody>
             {filtrados.length === 0 && (
-              <tr><td colSpan={6} className="vazio">Nenhum funcionário encontrado.</td></tr>
+              <tr><td colSpan={7} className="vazio">Nenhum funcionário encontrado.</td></tr>
             )}
             {filtrados.map((f) => (
               <tr key={f.id} className={f.ativo ? '' : 'inativo'}>
@@ -126,11 +153,14 @@ export default function Funcionarios() {
                 </td>
                 <td data-label="Matrícula">{f.matricula || '—'}</td>
                 <td data-label="Cargo">{f.cargo || '—'}</td>
-                <td data-label="Perfil">{f.perfil === 'ADMIN' ? <span className="tag tag-azul">Admin</span> : 'Funcionário'}</td>
+                <td data-label="Loja">{f.loja_nome || <span className="texto-fraco">Todas</span>}</td>
+                <td data-label="Perfil">{TAG_PERFIL[f.perfil]}</td>
                 <td data-label="Situação">{f.ativo ? <span className="tag tag-verde">Ativo</span> : <span className="tag">Inativo</span>}</td>
                 <td className="acoes">
                   <Link className="btn btn-fantasma btn-pequeno" to={`/admin/espelho?funcionario=${f.id}`}>Espelho</Link>
-                  <button className="btn btn-fantasma btn-pequeno" onClick={() => abrirEdicao(f)}>Editar</button>
+                  {podeGerenciar(usuario, f) && (
+                    <button className="btn btn-fantasma btn-pequeno" onClick={() => abrirEdicao(f)}>Editar</button>
+                  )}
                 </td>
               </tr>
             ))}
@@ -152,25 +182,41 @@ export default function Funcionarios() {
               <label>Matrícula<input {...campo('matricula')} /></label>
             </div>
             <label>Cargo<input {...campo('cargo')} /></label>
-            <div className="form-linha">
-              <label>
-                Perfil
-                <select {...campo('perfil')}>
-                  <option value="FUNCIONARIO">Funcionário</option>
-                  <option value="ADMIN">Administrador (RH)</option>
-                </select>
-              </label>
-              <label>
-                {form.id ? 'Nova senha (opcional)' : 'Senha inicial'}
-                <input
-                  type="password"
-                  minLength={6}
-                  required={!form.id}
-                  autoComplete="new-password"
-                  {...campo('senha')}
-                />
-              </label>
-            </div>
+
+            {admin ? (
+              <div className="form-linha">
+                <label>
+                  Perfil
+                  <select {...campo('perfil')}>
+                    <option value="FUNCIONARIO">{NOMES_PERFIL.FUNCIONARIO}</option>
+                    <option value="GERENTE">{NOMES_PERFIL.GERENTE}</option>
+                    <option value="ADMIN">{NOMES_PERFIL.ADMIN}</option>
+                  </select>
+                </label>
+                <label>
+                  Loja
+                  <select {...campo('loja_id')} required={form.perfil === 'GERENTE'}>
+                    <option value="">{form.perfil === 'GERENTE' ? 'Escolha a loja' : 'Nenhuma (qualquer loja)'}</option>
+                    {lojas.map((l) => (
+                      <option key={l.id} value={l.id}>{l.nome}{l.ativo ? '' : ' (inativa)'}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            ) : (
+              <p className="ajuda">Será cadastrado como funcionário da loja <strong>{usuario.loja_nome}</strong>.</p>
+            )}
+            {admin && (
+              <p className="ajuda">
+                <strong>Gerente</strong> vê e gerencia só a equipe da loja dele. <strong>Administrador geral</strong> vê todas
+                as lojas. O funcionário só bate ponto dentro da loja escolhida.
+              </p>
+            )}
+
+            <label>
+              {form.id ? 'Nova senha (opcional)' : 'Senha inicial'}
+              <input type="password" minLength={6} required={!form.id} autoComplete="new-password" {...campo('senha')} />
+            </label>
             {form.id && (
               <label className="check">
                 <input type="checkbox" checked={form.ativo} onChange={(e) => setForm({ ...form, ativo: e.target.checked })} />

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { EMPRESA } from '../api.js';
+import { ehAdmin, ehGestor } from '../permissoes.js';
 
 // Ícones simples em SVG (sem dependências)
 const Icone = ({ d, ...p }) => (
@@ -28,7 +29,8 @@ export default function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [maisAberto, setMaisAberto] = useState(false);
-  const admin = usuario.perfil === 'ADMIN';
+  const admin = ehAdmin(usuario);
+  const gestor = ehGestor(usuario);
 
   useEffect(() => setMaisAberto(false), [location.pathname]);
 
@@ -38,7 +40,7 @@ export default function Layout() {
   }
 
   // Navegação inferior do celular: o essencial fica sempre à mão
-  const inferior = admin
+  const inferior = gestor
     ? [
         { to: '/', label: 'Ponto', icone: I.ponto, end: true },
         { to: '/admin', label: 'Painel', icone: I.painel, end: true },
@@ -51,10 +53,10 @@ export default function Layout() {
         { to: '/conta', label: 'Conta', icone: I.conta },
       ];
 
-  const extras = admin
+  const extras = gestor
     ? [
         { to: '/admin/funcionarios', label: 'Funcionários', icone: I.funcionarios },
-        { to: '/admin/locais', label: 'Locais', icone: I.locais },
+        ...(admin ? [{ to: '/admin/locais', label: 'Lojas', icone: I.locais }] : []),
         { to: '/espelho', label: 'Meu espelho', icone: I.espelho },
         { to: '/conta', label: 'Minha conta', icone: I.conta },
       ]
@@ -69,21 +71,21 @@ export default function Layout() {
           <span className="marca-icone" aria-hidden>◷</span>
           <div>
             <strong>Ponto</strong>
-            <small>{EMPRESA}</small>
+            <small>{usuario.loja_nome || EMPRESA}</small>
           </div>
         </div>
 
         <nav className="menu">
           <NavLink to="/" end>Bater ponto</NavLink>
           <NavLink to="/espelho">Meu espelho</NavLink>
-          {admin && (
+          {gestor && (
             <>
               <span className="menu-sep" />
               <NavLink to="/admin" end>Painel</NavLink>
               <NavLink to="/admin/espelho">Espelhos</NavLink>
               <NavLink to="/admin/escala">Escala</NavLink>
               <NavLink to="/admin/funcionarios">Funcionários</NavLink>
-              <NavLink to="/admin/locais">Locais</NavLink>
+              {admin && <NavLink to="/admin/locais">Lojas</NavLink>}
             </>
           )}
         </nav>
@@ -106,7 +108,7 @@ export default function Layout() {
             <span>{item.label}</span>
           </NavLink>
         ))}
-        {admin && (
+        {gestor && (
           <button className={extraAtivo || maisAberto ? 'active' : ''} onClick={() => setMaisAberto((v) => !v)}>
             <Icone d={I.mais} />
             <span>Mais</span>

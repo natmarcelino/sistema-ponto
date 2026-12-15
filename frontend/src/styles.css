@@ -145,6 +145,9 @@ textarea { resize: vertical; }
 label.check { flex-direction: row; align-items: center; font-weight: 500; }
 label.check input { width: 16px; height: 16px; }
 .ajuda { color: var(--texto-2); font-size: 13px; margin: 0; }
+.texto-fraco { color: var(--texto-3); }
+.filtro-loja { min-width: 200px; }
+.pagina-cabecalho.com-acao .filtro-loja { margin-left: auto; }
 
 .filtros {
   display: flex;
@@ -537,7 +540,8 @@ input[type='range'] { padding: 0; border: none; box-shadow: none; accent-color: 
   .pagina-cabecalho.com-acao { flex-direction: column; align-items: stretch; }
   .pagina-cabecalho.com-acao .btn { width: 100%; padding: 12px; }
   .filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .filtros .largo { grid-column: 1 / -1; min-width: 0; max-width: none; }
+  .filtros .largo, .filtros .filtro-loja { grid-column: 1 / -1; min-width: 0; max-width: none; }
+  .pagina-cabecalho.com-acao .filtro-loja { margin-left: 0; }
   .filtros input, .filtros select { width: 100%; min-width: 0; }
   .filtros .btn { padding: 11px; }
 

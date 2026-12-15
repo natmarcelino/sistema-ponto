@@ -27,7 +27,13 @@ router.post('/bater', h(async (req, res) => {
 
   let verificacao = { local: null, distancia: null, dentro: null };
   if (geo) {
-    const { rows: locais } = await query('SELECT * FROM locais WHERE ativo = TRUE');
+    // Funcionário ligado a uma loja: vale só a loja dele.
+    // Sem loja definida (ou loja desativada): vale qualquer local ativo.
+    let { rows: locais } = await query(
+      'SELECT * FROM locais WHERE ativo = TRUE AND id = $1',
+      [req.usuario.loja_id ?? -1]
+    );
+    if (!locais.length) ({ rows: locais } = await query('SELECT * FROM locais WHERE ativo = TRUE'));
     verificacao = verificarLocal(geo, locais);
   }
 

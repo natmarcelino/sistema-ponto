@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, fmtMin, hojeISO } from '../../api.js';
+import { useAuth } from '../../auth.jsx';
+import FiltroLoja, { lojaSalva } from '../../components/FiltroLoja.jsx';
+import { ehAdmin } from '../../permissoes.js';
 
 const SIGLAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
@@ -12,6 +15,9 @@ const dow = (iso) => new Date(`${iso}T12:00:00Z`).getUTCDay();
 const ddmm = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 export default function Escala() {
+  const { usuario } = useAuth();
+  const admin = ehAdmin(usuario);
+  const [loja, setLoja] = useState(admin ? lojaSalva() : '');
   const [semana, setSemana] = useState(hojeISO());
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState('');
@@ -21,11 +27,11 @@ export default function Escala() {
   const carregar = useCallback(async () => {
     setErro('');
     try {
-      setDados(await api(`/escala/folgas?semana=${semana}`));
+      setDados(await api(`/escala/folgas?semana=${semana}${loja ? `&loja_id=${loja}` : ''}`));
     } catch (e) {
       setErro(e.message);
     }
-  }, [semana]);
+  }, [semana, loja]);
 
   useEffect(() => {
     carregar();
@@ -57,7 +63,7 @@ export default function Escala() {
     setCopiando(true);
     setErro('');
     try {
-      const anterior = await api(`/escala/folgas?semana=${somarDias(dados.inicio, -7)}`);
+      const anterior = await api(`/escala/folgas?semana=${somarDias(dados.inicio, -7)}${loja ? `&loja_id=${loja}` : ''}`);
       const porId = new Map(anterior.funcionarios.map((f) => [f.id, f.folga]));
       for (const f of dados.funcionarios) {
         const folgaAnterior = porId.get(f.id);
@@ -83,9 +89,15 @@ export default function Escala() {
 
   return (
     <div>
-      <div className="pagina-cabecalho">
-        <h1>Escala de folgas</h1>
-        <p>Clique no dia para marcar a folga da semana de cada funcionário. Clique de novo para desmarcar.</p>
+      <div className="pagina-cabecalho com-acao">
+        <div>
+          <h1>Escala de folgas</h1>
+          <p>
+            {usuario.perfil === 'GERENTE' && usuario.loja_nome ? `${usuario.loja_nome} · ` : ''}
+            Clique no dia para marcar a folga da semana de cada funcionário. Clique de novo para desmarcar.
+          </p>
+        </div>
+        <FiltroLoja valor={loja} onChange={setLoja} />
       </div>
 
       <div className="filtros escala-nav">
@@ -172,7 +184,7 @@ export default function Escala() {
         </div>
       )}
 
-      <Horarios onSalvo={carregar} />
+      {admin && <Horarios onSalvo={carregar} />}
     </div>
   );
 }

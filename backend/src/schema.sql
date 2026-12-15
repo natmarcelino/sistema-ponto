@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS funcionarios (
   cargo            VARCHAR(80),
   senha_hash       TEXT NOT NULL,
   perfil           VARCHAR(12) NOT NULL DEFAULT 'FUNCIONARIO'
-                   CHECK (perfil IN ('ADMIN', 'FUNCIONARIO')),
+                   CHECK (perfil IN ('ADMIN', 'GERENTE', 'FUNCIONARIO')),
   jornada_minutos  INTEGER NOT NULL DEFAULT 480
                    CHECK (jornada_minutos BETWEEN 0 AND 720),
   ativo            BOOLEAN NOT NULL DEFAULT TRUE,
@@ -88,3 +88,12 @@ CREATE TABLE IF NOT EXISTS folgas (
   criado_em       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE (funcionario_id, data)
 );
+
+-- ---------- Lojas (v2) ----------
+-- Cada funcionário pode ficar ligado a uma loja (um dos locais cadastrados).
+-- Perfis: ADMIN = administrador geral (todas as lojas), GERENTE = só a própria loja, FUNCIONARIO.
+ALTER TABLE funcionarios ADD COLUMN IF NOT EXISTS loja_id INTEGER REFERENCES locais(id);
+ALTER TABLE funcionarios DROP CONSTRAINT IF EXISTS funcionarios_perfil_check;
+ALTER TABLE funcionarios ADD CONSTRAINT funcionarios_perfil_check
+  CHECK (perfil IN ('ADMIN', 'GERENTE', 'FUNCIONARIO'));
+CREATE INDEX IF NOT EXISTS idx_funcionarios_loja ON funcionarios (loja_id);

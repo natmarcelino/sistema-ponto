@@ -12,6 +12,12 @@ Sistema web de registro de ponto com **React (Vite)**, **Node.js/Express** e **P
 - Consulta o próprio **espelho de ponto** por período, com banco de horas, e exporta em CSV ou imprime
 - Altera a própria senha
 
+**Perfis de acesso**
+- **Administrador geral:** vê e gerencia todas as lojas, cadastra lojas, gerentes e o horário da empresa
+- **Gerente da loja:** vê painel, espelhos e escala só da equipe da loja dele, e cadastra/edita os funcionários dela (não altera horário, lojas nem outros gerentes)
+- **Funcionário:** bate o ponto e vê apenas os próprios dados
+- Cada funcionário pode ser ligado a uma loja e passa a bater ponto só dentro do raio dela; sem loja definida, vale qualquer loja
+
 **Administrador / RH**
 - Painel: quem está trabalhando agora, quem não registrou e o resumo do mês de todos
 - Cadastro de funcionários (nome, e-mail de login, matrícula, cargo, jornada diária, perfil)
@@ -122,7 +128,7 @@ sistema-ponto/
 | GET | `/api/relatorios/espelho.csv?...` | logado* | Espelho em CSV |
 | GET | `/api/relatorios/resumo?inicio&fim` | admin | Totais de todos os ativos |
 | GET | `/api/relatorios/presenca` | admin | Situação de hoje |
-| GET/POST | `/api/funcionarios` | admin | Listar / cadastrar |
+| GET/POST | `/api/funcionarios` | gestão* | Listar / cadastrar |
 | PUT | `/api/funcionarios/:id` | admin | Editar / desativar |
 | POST | `/api/registros/ajuste` | admin | Incluir marcação com justificativa |
 | PATCH | `/api/registros/:id/desconsiderar` | admin | Desconsiderar marcação com motivo |

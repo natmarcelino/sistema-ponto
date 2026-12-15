@@ -86,8 +86,8 @@ export default function Locais() {
     <div>
       <div className="pagina-cabecalho com-acao">
         <div>
-          <h1>Locais de trabalho</h1>
-          <p>Cerca virtual: a batida feita fora do raio de todos os locais ativos é sinalizada para o RH.</p>
+          <h1>Lojas e locais</h1>
+          <p>Cada local é uma loja. O funcionário ligado a uma loja só bate ponto dentro do raio dela; quem não tem loja pode bater em qualquer uma.</p>
         </div>
         <button className="btn btn-primario" onClick={() => abrir(null)}>+ Novo local</button>
       </div>

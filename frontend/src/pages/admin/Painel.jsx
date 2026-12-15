@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, fmtMin, periodoMesAtual } from '../../api.js';
+import { useAuth } from '../../auth.jsx';
+import FiltroLoja, { lojaSalva } from '../../components/FiltroLoja.jsx';
+import { ehAdmin } from '../../permissoes.js';
 
 const CLASSE_STATUS = {
   Trabalhando: 'tag tag-verde',
@@ -15,27 +18,36 @@ export default function Painel() {
   const [presenca, setPresenca] = useState([]);
   const [resumo, setResumo] = useState([]);
   const [erro, setErro] = useState('');
+  const { usuario } = useAuth();
+  const [loja, setLoja] = useState(ehAdmin(usuario) ? lojaSalva() : '');
   const periodo = periodoMesAtual();
 
   useEffect(() => {
+    const filtro = loja ? `loja_id=${loja}` : '';
     const carregar = () => {
-      api('/relatorios/presenca').then(setPresenca).catch((e) => setErro(e.message));
+      api(`/relatorios/presenca?${filtro}`).then(setPresenca).catch((e) => setErro(e.message));
     };
     carregar();
-    api(`/relatorios/resumo?inicio=${periodo.inicio}&fim=${periodo.fim}`)
+    api(`/relatorios/resumo?inicio=${periodo.inicio}&fim=${periodo.fim}&${filtro}`)
       .then(setResumo)
       .catch((e) => setErro(e.message));
     const t = setInterval(carregar, 60000);
     return () => clearInterval(t);
-  }, [periodo.inicio, periodo.fim]);
+  }, [periodo.inicio, periodo.fim, loja]);
 
   const contar = (s) => presenca.filter((p) => p.status === s).length;
 
   return (
     <div>
-      <div className="pagina-cabecalho">
-        <h1>Painel</h1>
-        <p>Presença de hoje e resumo do mês.</p>
+      <div className="pagina-cabecalho com-acao">
+        <div>
+          <h1>Painel</h1>
+          <p>
+            {usuario.perfil === 'GERENTE' && usuario.loja_nome ? `${usuario.loja_nome} · ` : ''}
+            Presença de hoje e resumo do mês.
+          </p>
+        </div>
+        <FiltroLoja valor={loja} onChange={setLoja} />
       </div>
 
       {erro && <div className="alerta alerta-erro">{erro}</div>}

@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../../api.js';
+import { useAuth } from '../../auth.jsx';
 import Espelho from '../../components/Espelho.jsx';
+import { podeGerenciar } from '../../permissoes.js';
 
 export default function EspelhoAdmin() {
+  const { usuario } = useAuth();
   const [params, setParams] = useSearchParams();
   const [funcionarios, setFuncionarios] = useState([]);
   const [erro, setErro] = useState('');
   const selecionado = params.get('funcionario') || '';
 
   useEffect(() => {
+    // O servidor já devolve só quem você pode ver (gerente: a equipe da loja dele)
     api('/funcionarios')
       .then((lista) => {
         setFuncionarios(lista);
@@ -20,6 +24,9 @@ export default function EspelhoAdmin() {
       .catch((e) => setErro(e.message));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const alvo = funcionarios.find((f) => String(f.id) === selecionado);
+  const variasLojas = new Set(funcionarios.map((f) => f.loja_id)).size > 1;
 
   return (
     <div>
@@ -36,6 +43,7 @@ export default function EspelhoAdmin() {
               <option key={f.id} value={f.id}>
                 {f.nome}
                 {f.matricula ? ` (${f.matricula})` : ''}
+                {variasLojas && f.loja_nome ? ` · ${f.loja_nome}` : ''}
                 {!f.ativo ? ' — inativo' : ''}
               </option>
             ))}
@@ -44,7 +52,14 @@ export default function EspelhoAdmin() {
       </div>
 
       {erro && <div className="alerta alerta-erro">{erro}</div>}
-      {selecionado && <Espelho key={selecionado} funcionarioId={selecionado} admin />}
+      {alvo && !podeGerenciar(usuario, alvo) && alvo.id !== usuario.id && (
+        <div className="alerta alerta-aviso">
+          Você pode consultar este espelho, mas ajustes só podem ser feitos pelo administrador geral.
+        </div>
+      )}
+      {selecionado && (
+        <Espelho key={selecionado} funcionarioId={selecionado} admin={podeGerenciar(usuario, alvo)} />
+      )}
     </div>
   );
 }

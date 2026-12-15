@@ -1,11 +1,12 @@
 import { Router } from 'express';
 import { query } from '../db.js';
-import { autenticar, apenasAdmin } from '../middleware/auth.js';
+import { autenticar, apenasGestor } from '../middleware/auth.js';
+import { carregarFuncionario, podeGerenciar, podeVer } from '../services/acesso.js';
 import { HttpError, h } from '../utils/http.js';
 import { TZ } from '../utils/horas.js';
 
 const router = Router();
-router.use(autenticar, apenasAdmin);
+router.use(autenticar, apenasGestor);
 
 // Inclui uma marcação esquecida. Fica registrado quem incluiu e por quê.
 router.post('/ajuste', h(async (req, res) => {
@@ -19,8 +20,9 @@ router.post('/ajuste', h(async (req, res) => {
     throw new HttpError(400, 'Escreva uma justificativa para o ajuste (mínimo 5 caracteres).');
   }
 
-  const f = await query('SELECT id FROM funcionarios WHERE id = $1', [funcionario_id]);
-  if (!f.rows[0]) throw new HttpError(404, 'Funcionário não encontrado.');
+  const alvo = await carregarFuncionario(funcionario_id);
+  if (!alvo) throw new HttpError(404, 'Funcionário não encontrado.');
+  if (!podeGerenciar(req.usuario, alvo)) throw new HttpError(403, 'Você não pode ajustar as batidas desta pessoa.');
 
   // data_hora chega no horário de Brasília e é convertida para timestamptz
   const { rows } = await query(
@@ -40,6 +42,11 @@ router.patch('/:id/desconsiderar', h(async (req, res) => {
   const motivo = String(req.body?.motivo || '').trim();
   if (motivo.length < 5) throw new HttpError(400, 'Informe o motivo (mínimo 5 caracteres).');
 
+  const reg = await query('SELECT funcionario_id FROM registros WHERE id = $1', [Number(req.params.id)]);
+  if (!reg.rows[0]) throw new HttpError(404, 'Marcação não encontrada.');
+  const alvo = await carregarFuncionario(reg.rows[0].funcionario_id);
+  if (!podeGerenciar(req.usuario, alvo)) throw new HttpError(403, 'Você não pode alterar as batidas desta pessoa.');
+
   const { rows } = await query(
     `UPDATE registros
         SET desconsiderado = TRUE,
@@ -56,6 +63,8 @@ router.patch('/:id/desconsiderar', h(async (req, res) => {
 
 // Histórico de marcações desconsideradas de um funcionário (auditoria)
 router.get('/desconsiderados', h(async (req, res) => {
+  const alvo = await carregarFuncionario(req.query.funcionario_id);
+  if (!podeVer(req.usuario, alvo)) throw new HttpError(403, 'Você não tem acesso aos dados desta pessoa.');
   const { rows } = await query(
     `SELECT r.id AS nsr,
             to_char(r.data_hora AT TIME ZONE $2, 'DD/MM/YYYY HH24:MI') AS marcacao,

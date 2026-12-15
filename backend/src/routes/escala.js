@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { pool, query } from '../db.js';
-import { autenticar, apenasAdmin } from '../middleware/auth.js';
+import { autenticar, apenasAdmin, apenasGestor } from '../middleware/auth.js';
+import { carregarFuncionario, lojaDoFiltro, podeVer } from '../services/acesso.js';
 import { HttpError, h } from '../utils/http.js';
 import { diaLocal, diaSemanaNum, inicioDaSemana, somarDias } from '../utils/horas.js';
 import { carregarHorarios } from '../services/jornada.js';
@@ -67,7 +68,7 @@ router.put('/horarios', apenasAdmin, h(async (req, res) => {
 // ---------- Escala de folgas ----------
 
 // Semana (segunda a domingo) com a folga de cada funcionário ativo
-router.get('/folgas', apenasAdmin, h(async (req, res) => {
+router.get('/folgas', apenasGestor, h(async (req, res) => {
   const base = RE_DATA.test(req.query.semana || '') ? req.query.semana : diaLocal();
   const inicio = inicioDaSemana(base);
   const fim = somarDias(inicio, 6);
@@ -79,9 +80,9 @@ router.get('/folgas', apenasAdmin, h(async (req, res) => {
        FROM funcionarios f
        LEFT JOIN folgas fo
               ON fo.funcionario_id = f.id AND fo.data BETWEEN $1::date AND $2::date
-      WHERE f.ativo = TRUE
+      WHERE f.ativo = TRUE AND ($3::int IS NULL OR f.loja_id = $3)
       ORDER BY f.nome`,
-    [inicio, fim]
+    [inicio, fim, lojaDoFiltro(req.usuario, req.query.loja_id)]
   );
 
   res.json({ inicio, fim, dias, horarios: await carregarHorarios(), funcionarios: rows });
@@ -89,9 +90,12 @@ router.get('/folgas', apenasAdmin, h(async (req, res) => {
 
 // Define (ou remove, com data = null) a folga do funcionário naquela semana.
 // Cada funcionário tem no máximo uma folga por semana: marcar outro dia troca a folga.
-router.put('/folgas', apenasAdmin, h(async (req, res) => {
+router.put('/folgas', apenasGestor, h(async (req, res) => {
   const { funcionario_id, semana, data } = req.body || {};
   if (!funcionario_id || !RE_DATA.test(semana || '')) throw new HttpError(400, 'Informe o funcionário e a semana.');
+  const alvo = await carregarFuncionario(funcionario_id);
+  if (!alvo) throw new HttpError(404, 'Funcionário não encontrado.');
+  if (!podeVer(req.usuario, alvo)) throw new HttpError(403, 'Você só pode montar a escala da sua loja.');
 
   const inicio = inicioDaSemana(semana);
   const fim = somarDias(inicio, 6);

@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth.jsx';
+import { ehAdmin, ehGestor } from './permissoes.js';
 import Layout from './components/Layout.jsx';
 import Login from './pages/Login.jsx';
 import BaterPonto from './pages/BaterPonto.jsx';
@@ -11,11 +12,12 @@ import EspelhoAdmin from './pages/admin/EspelhoAdmin.jsx';
 import Locais from './pages/admin/Locais.jsx';
 import Escala from './pages/admin/Escala.jsx';
 
-function Protegida({ children, admin = false }) {
+function Protegida({ children, nivel }) {
   const { usuario, carregando } = useAuth();
   if (carregando) return <div className="carregando-tela">Carregando…</div>;
   if (!usuario) return <Navigate to="/login" replace />;
-  if (admin && usuario.perfil !== 'ADMIN') return <Navigate to="/" replace />;
+  if (nivel === 'admin' && !ehAdmin(usuario)) return <Navigate to="/" replace />;
+  if (nivel === 'gestor' && !ehGestor(usuario)) return <Navigate to="/" replace />;
   return children;
 }
 
@@ -34,11 +36,11 @@ export default function App() {
           <Route path="/" element={<BaterPonto />} />
           <Route path="/espelho" element={<MeuEspelho />} />
           <Route path="/conta" element={<MinhaConta />} />
-          <Route path="/admin" element={<Protegida admin><Painel /></Protegida>} />
-          <Route path="/admin/funcionarios" element={<Protegida admin><Funcionarios /></Protegida>} />
-          <Route path="/admin/espelho" element={<Protegida admin><EspelhoAdmin /></Protegida>} />
-          <Route path="/admin/escala" element={<Protegida admin><Escala /></Protegida>} />
-          <Route path="/admin/locais" element={<Protegida admin><Locais /></Protegida>} />
+          <Route path="/admin" element={<Protegida nivel="gestor"><Painel /></Protegida>} />
+          <Route path="/admin/funcionarios" element={<Protegida nivel="gestor"><Funcionarios /></Protegida>} />
+          <Route path="/admin/espelho" element={<Protegida nivel="gestor"><EspelhoAdmin /></Protegida>} />
+          <Route path="/admin/escala" element={<Protegida nivel="gestor"><Escala /></Protegida>} />
+          <Route path="/admin/locais" element={<Protegida nivel="admin"><Locais /></Protegida>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
