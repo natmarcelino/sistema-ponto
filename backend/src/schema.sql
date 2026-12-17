@@ -139,3 +139,8 @@ BEGIN
      WHERE perfil = 'ADMIN' AND cargo = 'Administrador do sistema';
   END IF;
 END $$;
+
+-- ---------- Atestado de horas (v5) ----------
+-- Guarda o horário que consta no atestado (ex.: das 14:00 às 16:00); minutos = duração
+ALTER TABLE justificativas ADD COLUMN IF NOT EXISTS hora_inicio TIME;
+ALTER TABLE justificativas ADD COLUMN IF NOT EXISTS hora_fim TIME;

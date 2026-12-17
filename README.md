@@ -15,7 +15,7 @@ Registro de ponto pelo celular com **React (Vite)**, **Node.js/Express** e **Pos
 - Altera a própria senha
 
 **Atestados e justificativas**
-- O funcionário envia pelo celular (aba *Atestados*): tipo, período, dia inteiro ou só algumas horas, observação e foto/PDF do atestado (a foto é reduzida antes de enviar)
+- O funcionário envia pelo celular (aba *Atestados*): tipo, **dia inteiro** (um ou vários dias) ou **algumas horas** ("das 14:00 às 16:00", como vem no atestado), observação e foto/PDF (a foto é reduzida antes de enviar)
 - O gestor recebe o aviso no painel, vê o anexo e **aprova** ou **recusa** com motivo; dá para retirar um abono depois
 - A gestão também pode **lançar direto** (já aprovado) — pela tela *Justificativas* ou pelo botão *Justificar* nos dias de falta/atraso do espelho
 - Tipos: atestado médico, declaração de comparecimento, falta justificada, férias, licença e outro

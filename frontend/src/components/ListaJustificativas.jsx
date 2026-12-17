@@ -83,7 +83,8 @@ export default function ListaJustificativas({ itens, gestao = false, onMudou, va
                 {STATUS[j.status]}
               </header>
               <p className="just-periodo">
-                {periodoBR(j.data_inicio, j.data_fim)} · {fmtHorasAbono(j.minutos)}
+                {periodoBR(j.data_inicio, j.data_fim)} ·{' '}
+                {j.hora_inicio ? `das ${j.hora_inicio} às ${j.hora_fim} (${fmtHorasAbono(j.minutos)})` : fmtHorasAbono(j.minutos)}
                 {gestao && j.loja_nome && <span className="sub"> · {j.loja_nome}</span>}
               </p>
               {j.observacao && <p className="just-obs">“{j.observacao}”</p>}

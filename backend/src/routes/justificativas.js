@@ -15,7 +15,8 @@ const MAX_ARQUIVO = 5 * 1024 * 1024; // 5 MB
 const SELECT = `
   SELECT j.id, j.funcionario_id, f.nome AS funcionario_nome, f.perfil AS funcionario_perfil, f.loja_id, l.nome AS loja_nome,
          j.tipo, to_char(j.data_inicio, 'YYYY-MM-DD') AS data_inicio, to_char(j.data_fim, 'YYYY-MM-DD') AS data_fim,
-         j.minutos, j.observacao, j.status, j.motivo_recusa,
+         j.minutos, to_char(j.hora_inicio, 'HH24:MI') AS hora_inicio, to_char(j.hora_fim, 'HH24:MI') AS hora_fim,
+         j.observacao, j.status, j.motivo_recusa,
          (j.arquivo IS NOT NULL) AS tem_arquivo, j.arquivo_nome, j.arquivo_tipo,
          j.criado_em, c.nome AS criado_por_nome, j.criado_por,
          j.analisado_em, a.nome AS analisado_por_nome
@@ -105,7 +106,20 @@ router.post('/', h(async (req, res) => {
     throw new HttpError(400, 'O período máximo é de 180 dias.');
   }
   let minutos = null;
-  if (d.minutos != null && d.minutos !== '') {
+  let horaInicio = null;
+  let horaFim = null;
+  const RE_HORA = /^\d{2}:\d{2}$/;
+  if (d.hora_inicio || d.hora_fim) {
+    // Atestado de horas: "das 14:00 às 16:00" — vale para um único dia
+    if (!RE_HORA.test(d.hora_inicio || '') || !RE_HORA.test(d.hora_fim || '')) throw new HttpError(400, 'Informe o horário de início e de fim.');
+    const [h1, m1] = d.hora_inicio.split(':').map(Number);
+    const [h2, m2] = d.hora_fim.split(':').map(Number);
+    minutos = h2 * 60 + m2 - (h1 * 60 + m1);
+    if (minutos < 1) throw new HttpError(400, 'O horário final precisa ser depois do inicial.');
+    if (d.data_fim !== d.data_inicio) throw new HttpError(400, 'Atestado de horas vale para um dia só.');
+    horaInicio = d.hora_inicio;
+    horaFim = d.hora_fim;
+  } else if (d.minutos != null && d.minutos !== '') {
     minutos = Number(d.minutos);
     if (!Number.isInteger(minutos) || minutos < 1 || minutos > 720) throw new HttpError(400, 'Horas abonadas inválidas.');
   }
@@ -114,13 +128,14 @@ router.post('/', h(async (req, res) => {
   const { rows } = await query(
     `INSERT INTO justificativas
        (funcionario_id, tipo, data_inicio, data_fim, minutos, observacao, status,
-        arquivo, arquivo_nome, arquivo_tipo, criado_por, analisado_por, analisado_em)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+        arquivo, arquivo_nome, arquivo_tipo, criado_por, analisado_por, analisado_em, hora_inicio, hora_fim)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
      RETURNING id`,
     [
       alvoId, d.tipo, d.data_inicio, d.data_fim, minutos, String(d.observacao || '').trim() || null, status,
       arq?.dados ?? null, arq?.nome ?? null, arq?.tipo ?? null, u.id,
       status === 'APROVADO' ? u.id : null, status === 'APROVADO' ? new Date() : null,
+      horaInicio, horaFim,
     ]
   );
   res.status(201).json(await buscar(rows[0].id));
