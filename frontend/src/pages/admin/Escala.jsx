@@ -139,7 +139,11 @@ export default function Escala() {
                 <tr key={f.id}>
                   <td className="escala-nome">
                     <strong>{f.nome}</strong>
-                    {f.cargo && <small className="sub">{f.cargo}</small>}
+                    {(f.cargo || (admin && !loja && f.loja_nome)) && (
+                      <small className="sub">
+                        {[f.cargo, admin && !loja ? f.loja_nome : null].filter(Boolean).join(' · ')}
+                      </small>
+                    )}
                   </td>
                   {dados.dias.map((d) => {
                     const trabalha = dados.horarios[dow(d)].trabalha;

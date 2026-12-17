@@ -144,3 +144,7 @@ END $$;
 -- Guarda o horário que consta no atestado (ex.: das 14:00 às 16:00); minutos = duração
 ALTER TABLE justificativas ADD COLUMN IF NOT EXISTS hora_inicio TIME;
 ALTER TABLE justificativas ADD COLUMN IF NOT EXISTS hora_fim TIME;
+
+-- ---------- Exclusão de funcionários (v6) ----------
+-- Quem tem histórico não é apagado: sai das listas e perde o acesso, mas as batidas ficam guardadas.
+ALTER TABLE funcionarios ADD COLUMN IF NOT EXISTS excluido_em TIMESTAMPTZ;

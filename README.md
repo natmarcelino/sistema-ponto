@@ -69,7 +69,8 @@ Registro de ponto pelo celular com **React (Vite)**, **Node.js/Express** e **Pos
 - Senhas com bcrypt, autenticação com JWT, limite de tentativas de login, Helmet
 - Marcações **nunca são apagadas**: ajustes ficam marcados como `AJUSTE` (com quem fez e por quê) e marcações removidas ficam como `desconsiderado` (com motivo, responsável e data)
 - Funcionário só vê os próprios dados; rotas de gestão exigem perfil ADMIN
-- Funcionário desligado é **desativado** (perde o acesso, mas o histórico fica)
+- Funcionário afastado pode ser **desativado** (perde o acesso, mas continua nas listas)
+- **Excluir** funcionário: sem histórico, é apagado; com batidas ou atestados, sai das listas e perde o acesso, mas os registros ficam guardados (e-mail e matrícula ficam livres para reuso)
 
 ## Como rodar
 

@@ -35,6 +35,8 @@ export default function Funcionarios() {
   const [form, setForm] = useState(null); // null = fechado; { id?, ... }
   const [erroForm, setErroForm] = useState('');
   const [salvando, setSalvando] = useState(false);
+  const [excluir, setExcluir] = useState(null); // funcionário a excluir
+  const [aviso, setAviso] = useState('');
 
   const carregar = useCallback(() => {
     api(`/funcionarios${loja ? `?loja_id=${loja}` : ''}`).then(setLista).catch((e) => setErro(e.message));
@@ -96,6 +98,21 @@ export default function Funcionarios() {
     }
   }
 
+  async function confirmarExclusao() {
+    setErroForm('');
+    setSalvando(true);
+    try {
+      const r = await api(`/funcionarios/${excluir.id}`, { method: 'DELETE' });
+      setExcluir(null);
+      setAviso(r.mensagem);
+      carregar();
+    } catch (e) {
+      setErroForm(e.message);
+    } finally {
+      setSalvando(false);
+    }
+  }
+
   const filtrados = lista.filter((f) =>
     `${f.nome} ${f.email} ${f.matricula || ''} ${f.cargo || ''} ${f.loja_nome || ''}`
       .toLowerCase()
@@ -129,6 +146,7 @@ export default function Funcionarios() {
       </div>
 
       {erro && <div className="alerta alerta-erro">{erro}</div>}
+      {aviso && <div className="alerta alerta-ok">{aviso}</div>}
 
       <div className="tabela-wrap">
         <table className="tabela tabela-cards">
@@ -166,12 +184,45 @@ export default function Funcionarios() {
                   {podeGerenciar(usuario, f) && (
                     <button className="btn btn-fantasma btn-pequeno" onClick={() => abrirEdicao(f)}>Editar</button>
                   )}
+                  {podeGerenciar(usuario, f) && f.id !== usuario.id && (
+                    <button
+                      className="btn btn-fantasma btn-pequeno btn-excluir"
+                      onClick={() => {
+                        setErroForm('');
+                        setAviso('');
+                        setExcluir(f);
+                      }}
+                    >
+                      Excluir
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      <Modal titulo="Excluir funcionário" aberto={Boolean(excluir)} onFechar={() => setExcluir(null)}>
+        {excluir && (
+          <div className="form">
+            <p>
+              Excluir <strong>{excluir.nome}</strong>?
+            </p>
+            <p className="ajuda">
+              A pessoa perde o acesso e some das listas. As batidas e atestados dela continuam guardados no histórico.
+              Isso não pode ser desfeito. Se for só um afastamento, prefira <strong>Editar → desmarcar "ativo"</strong>.
+            </p>
+            {erroForm && <div className="alerta alerta-erro">{erroForm}</div>}
+            <div className="form-acoes">
+              <button type="button" className="btn btn-fantasma" onClick={() => setExcluir(null)}>Cancelar</button>
+              <button type="button" className="btn btn-perigo" disabled={salvando} onClick={confirmarExclusao}>
+                {salvando ? 'Excluindo…' : 'Excluir'}
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
 
       <Modal
         titulo={form?.id ? 'Editar funcionário' : 'Novo funcionário'}

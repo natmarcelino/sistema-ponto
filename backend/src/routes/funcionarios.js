@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
-import { query } from '../db.js';
+import { pool, query } from '../db.js';
 import { autenticar, apenasGestor } from '../middleware/auth.js';
 import { HttpError, h } from '../utils/http.js';
 import { carregarFuncionario, ehAdmin, lojaDoFiltro, podeGerenciar } from '../services/acesso.js';
@@ -47,7 +47,7 @@ async function buscar(id) {
 router.get('/', h(async (req, res) => {
   const loja = lojaDoFiltro(req.usuario, req.query.loja_id);
   const { rows } = await query(
-    `${SELECT} WHERE ($1::int IS NULL OR f.loja_id = $1) ORDER BY f.ativo DESC, f.nome`,
+    `${SELECT} WHERE f.excluido_em IS NULL AND ($1::int IS NULL OR f.loja_id = $1) ORDER BY f.ativo DESC, f.nome`,
     [loja]
   );
   res.json(rows);
@@ -124,6 +124,50 @@ router.put('/:id', h(async (req, res) => {
   valores.push(id);
   await query(`UPDATE funcionarios SET ${sets.join(', ')} WHERE id = $${valores.length}`, valores);
   res.json(await buscar(id));
+}));
+
+// Excluir: sem histórico, apaga de vez; com histórico (batidas, atestados...), arquiva.
+// Arquivado = some das listas, perde o acesso e libera o e-mail/matrícula; os registros ficam guardados.
+router.delete('/:id', h(async (req, res) => {
+  const id = Number(req.params.id);
+  if (id === req.usuario.id) throw new HttpError(400, 'Você não pode excluir a sua própria conta.');
+  const alvo = await carregarFuncionario(id);
+  if (!alvo) throw new HttpError(404, 'Funcionário não encontrado.');
+  if (!podeGerenciar(req.usuario, alvo)) throw new HttpError(403, 'Você não pode excluir esta pessoa.');
+
+  const cliente = await pool.connect();
+  try {
+    await cliente.query('BEGIN');
+    await cliente.query('SAVEPOINT apagar');
+    try {
+      await cliente.query('DELETE FROM folgas WHERE funcionario_id = $1', [id]);
+      await cliente.query('DELETE FROM funcionarios WHERE id = $1', [id]);
+      await cliente.query('COMMIT');
+      return res.json({ modo: 'apagado', mensagem: `${alvo.nome} foi excluído.` });
+    } catch (e) {
+      if (e.code !== '23503') throw e; // 23503 = ainda há registros ligados a esta pessoa
+      await cliente.query('ROLLBACK TO SAVEPOINT apagar');
+    }
+    await cliente.query(
+      `UPDATE funcionarios
+          SET ativo = FALSE,
+              excluido_em = NOW(),
+              email = 'excluido.' || id || '.' || email,
+              matricula = NULL
+        WHERE id = $1`,
+      [id]
+    );
+    await cliente.query('COMMIT');
+    res.json({
+      modo: 'arquivado',
+      mensagem: `${alvo.nome} foi excluído. As batidas e atestados dele continuam guardados no histórico.`,
+    });
+  } catch (e) {
+    await cliente.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    cliente.release();
+  }
 }));
 
 export default router;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
-import { CONFIG, SISTEMA, api } from '../api.js';
+import { SISTEMA, api } from '../api.js';
 import { ehAdmin, ehGestor } from '../permissoes.js';
 
 // Ícones simples em SVG (sem dependências)
@@ -89,7 +89,6 @@ export default function Layout() {
           <span className="marca-icone" aria-hidden>◷</span>
           <div>
             <strong>{SISTEMA}</strong>
-            <small>{usuario.loja_nome || CONFIG.empresa}</small>
           </div>
         </div>
 

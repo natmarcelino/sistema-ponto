@@ -25,7 +25,7 @@ export default function FiltroLoja({ valor, onChange }) {
       .catch(() => setLojas([]));
   }, [usuario]);
 
-  if (!ehAdmin(usuario) || lojas.length < 2) return null;
+  if (!ehAdmin(usuario) || lojas.length < 1) return null;
 
   return (
     <label className="filtro-loja">

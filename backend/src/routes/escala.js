@@ -75,9 +75,10 @@ router.get('/folgas', apenasGestor, h(async (req, res) => {
   const dias = Array.from({ length: 7 }, (_, i) => somarDias(inicio, i));
 
   const { rows } = await query(
-    `SELECT f.id, f.nome, f.cargo,
+    `SELECT f.id, f.nome, f.cargo, f.loja_id, l.nome AS loja_nome,
             to_char(fo.data, 'YYYY-MM-DD') AS folga
        FROM funcionarios f
+       LEFT JOIN locais l ON l.id = f.loja_id
        LEFT JOIN folgas fo
               ON fo.funcionario_id = f.id AND fo.data BETWEEN $1::date AND $2::date
       WHERE f.ativo = TRUE AND f.bate_ponto = TRUE AND ($3::int IS NULL OR f.loja_id = $3)
