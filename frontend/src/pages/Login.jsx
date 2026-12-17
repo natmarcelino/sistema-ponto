@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
-import { CONFIG, SISTEMA } from '../api.js';
+import { SISTEMA } from '../api.js';
 
 export default function Login() {
   const { usuario, entrar } = useAuth();
@@ -33,7 +33,6 @@ export default function Login() {
         <div className="login-marca">
           <span className="marca-icone grande" aria-hidden>◷</span>
           <h1>{SISTEMA}</h1>
-          <p>{CONFIG.empresa || 'Sistema de ponto eletrônico'}</p>
         </div>
 
         <label>
